@@ -71,4 +71,5 @@ Every main theorem depends exclusively on Lean's three standard foundational axi
 ## Citation & Archival Record
 
 - **GitHub Repository:** <https://github.com/yingchen066/stable-roommates-threshold-lean>
+- **Zenodo Permanent Archive:** [10.5281/zenodo.24593322](https://doi.org/10.5281/zenodo.24593322)
 - **License:** Apache License 2.0 (see [`LICENSE`](LICENSE))
