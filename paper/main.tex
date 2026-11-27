@@ -1,0 +1,825 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\rk}{rank}
+\DeclareMathOperator{\hasU}{hasU}
+\DeclareMathOperator{\crossAdj}{crossAdj}
+\DeclareMathOperator{\winv}{winv}
+
+\setlength{\emergencystretch}{1.5em}
+
+\title[Phase Transition and Asymptotic Bounds for Approximate Roommates]{Phase Transition and Tight Asymptotic Bounds\\for Approximate Stable Roommates}
+
+\ifdefined\ANONYMOUS
+\author{Anonymous Author}
+\else
+\author{Ying Chen}
+\address{Independent Researcher, Wuhan, Hubei 430000, China}
+\email{yingchen066@gmail.com}
+\urladdr{https://orcid.org/0009-0006-1483-7524}
+\fi
+
+\subjclass[2020]{Primary 91B68, 05C70; Secondary 91A10, 68V20}
+\keywords{Stable roommates problem, approximate stability, rank-improvement blocking pair, stability threshold, matching dynamics, formal verification, Lean 4.\quad \textit{JEL Classification:} C78, D47, C63}
+
+\begin{document}
+
+\begin{abstract}
+In non-bipartite matching markets, exact stable matchings need not exist, motivating ordinal relaxations based on switching friction. Fanelli and Moscardelli (ECAI 2025) introduced $k$-stability: a matching is $k$-stable if no acceptable pair of agents can match with each other so that both improve their partner ranks by at least $k$ positions (ranking singlehood last, at $|N_G(i)|+1$). Letting $K(N)$ denote the minimum $k \ge 1$ such that every strict complete preference profile on $N$ agents admits a $k$-stable matching, they proved $K(N) \le \lceil N/2 \rceil$ and $K(N) = \Omega(\sqrt{N})$, verified $K(N) = \lceil N/2 \rceil$ for $1 \le N \le 6$, and asked whether the $\Omega(\sqrt{N})$ lower bound can be improved and whether $\lceil N/2 \rceil$ is the true threshold for larger markets.
+
+We resolve the asymptotic question completely and uncover a sharp small-market phase transition. First, we prove universal monotonicity $K(m) \le K(n)$ ($m \le n$) and construct an explicit circulant-tournament-plus-three-cycle profile on $N = 2k+3$ agents ($k \ge 2$) admitting no $k$-stable matching. This improves the previous $2k^2-k$ (odd $k$) and $6k^2-4k$ (even $k$) constructions to $2k+3$ and $2k+4$, pinning $K(N)$ to the unit-width interval $\lfloor (N-1)/2 \rfloor \le K(N) \le \lfloor (N+1)/2 \rfloor$ for all $N \ge 7$ and establishing $\lim_{N\to\infty} K(N)/N = 1/2$. Second, by a computer-free five-move surgical proof, we show that every $7$-agent profile admits a $3$-stable matching, so $K(7) = 3 < 4 = \lceil 7/2 \rceil$. This reveals an unexpected plateau $K(5) = K(6) = K(7) = 3$, disproves universal $\lceil N/2 \rceil$ tightness ($N \ge 3$) at the first unexplored size, and yields an unconditional separation at $(N,k)=(7,3)$ between static existence ($K(7)=3$) and dynamic convergence ($4$). Finally, we prove $K(C_{2m+1}) = 2$ on every odd cycle and formally verify all main theorems in Lean~4/Mathlib without unproven axioms.
+\end{abstract}
+
+\maketitle
+
+%======================================================================
+\section{Introduction}\label{sec:intro}
+
+Since Gale and Shapley's seminal paper~\cite{GaleShapley1962}, stability against pairwise deviations has been the organizing solution concept in matching theory and market design~\cite{RothSotomayor1990,Manlove2013}. Whereas every bipartite marriage instance admits at least one stable matching, Gale and Shapley observed that a four-agent \emph{stable roommates} market on the complete graph $K_4$ can fail to admit any stable matching. Irving~\cite{Irving1985} gave a polynomial-time algorithm deciding solvability of strict roommates instances, and Tan~\cite{Tan1991} characterized insolvable profiles structurally via odd ``stable partitions.'' Nevertheless, in peer-to-peer pairing, housing allocation, ridesharing, and exchange markets where dissolving existing partnerships entails substantial transaction or switching costs, market designers seek an equilibrium concept guaranteed to exist \emph{universally} across all strict preference profiles.
+
+Many relaxations of stability have been studied in cardinal or algorithmic settings, including multiplicative $\alpha$-stability in metric and hedonic games~\cite{AnshelevichDasNaamad2013,ChenSkowronSorge2021}, matchings minimizing the number of blocking pairs~\cite{AbrahamBiroManlove2005}, and popular matchings~\cite{BiroManloveMcDermid2012}. Purely ordinal roommates markets, however, possess no cardinal utility scale. To capture switching friction in a purely ordinal manner, Fanelli and Moscardelli~\cite{FanelliMoscardelli2025} recently introduced \emph{$k$-stability} on an arbitrary acceptability graph $G = (V, E)$. Each agent $i \in V$ strictly ranks its acceptable neighbors $N_G(i)$ together with singlehood ($i$) from $1$ to $\delta_i + 1$, placing singlehood last at $\rk_i(i) = \delta_i + 1$. For an integer $k \ge 1$, an acceptable pair $\{i, j\} \in E$ is a \emph{$k$-blocking pair} for a matching $\mu$ if $\mu(i) \ne j$ and both agents advance by at least $k$ positions relative to their assigned statuses:
+\[
+  \rk_i(j) + k \le \rk_i(\mu(i))
+  \qquad\text{and}\qquad
+  \rk_j(i) + k \le \rk_j(\mu(j)).
+\]
+Classical Gale--Shapley stability corresponds to $k = 1$; larger values of $k$ model environments in which bilateral rematching occurs only when both participants achieve a rank improvement of at least $k$.
+
+For complete markets $G = K_N$ ($N \ge 1$), let $K(N)$ denote the \emph{universal stability threshold}: the minimum integer $k \ge 1$ such that every complete strict preference profile on $N$ agents admits a $k$-stable matching. Fanelli and Moscardelli~\cite{FanelliMoscardelli2025} established three foundational results:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em]
+  \item \emph{Upper bound and decentralized convergence} (\cite[Theorems~1--2]{FanelliMoscardelli2025}): For $N \ge 1$ and $k \ge \lceil N/2 \rceil$, decentralized $k$-blocking dynamics converges in polynomial time from every initial matching to a $k$-stable matching, whence $K(N) \le \lceil N/2 \rceil$. Conversely, for $k = \lceil N/2 \rceil - 1$ ($N \ge 3$), periodic $k$-blocking cycles can arise even under fair dynamics.
+  \item \emph{Quadratic lower-bound construction} (\cite[Theorem~3]{FanelliMoscardelli2025}): By padding an odd cyclic party with auxiliary ``red'' pairs, there exist complete profiles admitting no $k$-stable matching on $N = 2k^2 - k$ agents for odd $k \ge 1$ and on $N' = 6k^2 - 4k$ agents for even $k \ge 2$, yielding $K(N) = \Omega(\sqrt{N})$.
+  \item \emph{Exact values up to $N = 6$} (\cite[Section~5]{FanelliMoscardelli2025}): Exhaustive search for $1 \le N \le 6$ showed that $K(N) = \lceil N/2 \rceil$ holds identically across $N = 1, \dots, 6$ (giving $1, 1, 2, 2, 3, 3$).
+\end{enumerate}
+
+In Section~5 (p.~3589) of~\cite{FanelliMoscardelli2025}, Fanelli and Moscardelli posed the asymptotic gap between $\Omega(\sqrt{N})$ and $\lceil N/2 \rceil$ as their central open problem:
+\begin{quote}
+\emph{``We conjecture that the lower bound can be improved and that $\lceil |N|/2 \rceil$ could represent the true threshold even for larger values of $|N|$.''}
+\end{quote}
+They further asked how graph-theoretic topology governs $k$-stability and $k$-convergence on non-complete acceptability graphs. Independently, the Google DeepMind \texttt{formal-conjectures} repository~\cite{FormalConjectures2026} formalized $K(N)$ in Lean~4 as \nolinkurl{Roommates.stabilityThreshold} and stated an eventual version of the tightness question (\nolinkurl{FanelliMoscardelli.stability_threshold_tight}): whether $\exists N_0 \ge 3$ such that $\forall N \ge N_0$, $K(N) = \lfloor (N+1)/2 \rfloor$.
+
+\subsection*{Contributions and Organization}
+
+This paper resolves the asymptotic growth and leading coefficient of $K(N)$ completely, uncovers a surprising phase transition at $N = 7$ that refutes universal $\lceil N/2 \rceil$ tightness, separates static existence from dynamic convergence, and provides a complete formalization in Lean~4 / Mathlib~\cite{MouraUllrich2021,Mathlib2020}. Our main results are as follows:
+
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=2em,itemsep=0.35em]
+  \item \textbf{Universal Monotonicity and Static Degree Bound (Section~\ref{sec:mono})}: Because singlehood is ranked $N$ on $K_N$, adding an agent shifts every agent's outside-option rank simultaneously, making monotonicity of $K(N)$ delicate. Via a universal-bottom dummy-agent embedding and single-redirected matching projection, we prove $K(m) \le K(n)$ for all $0 \le m \le n$ (Theorem~\ref{thm:mono}). We also give a direct static maximal-matching proof of the general degree bound on arbitrary graphs (Theorem~\ref{thm:deg-upper}) and establish $K(1..6) = 1, 1, 2, 2, 3, 3$ via explicit finite witnesses (Proposition~\ref{prop:small-markets}).
+
+  \item \textbf{Closing the $\Omega(\sqrt{N})$ Gap to Unit Width (Section~\ref{sec:lower})}: For every integer $k \ge 2$ (regardless of parity), we construct an algebraic profile $\mathcal{P}_{\mathrm{circ}}(k)$ on $N = 2k + 3$ agents---coupling $k$ antipodal pairs inside a circulant tournament of order $2k$ to a $3$-agent cyclic party---that admits \emph{no} $k$-stable matching (Theorem~\ref{thm:circ-lower}). Combined with Theorem~\ref{thm:mono} and Corollary~\ref{cor:ceil-half}, this compresses Fanelli and Moscardelli's $2k^2 - k$ and $6k^2 - 4k$ bounds to $2k + 3$ and $2k + 4$, proving for \emph{every} $N \ge 7$ (Theorem~\ref{thm:sandwich}):
+  \[
+    \left\lfloor \frac{N - 1}{2} \right\rfloor \le K(N) \le \left\lfloor \frac{N + 1}{2} \right\rfloor,
+    \qquad\text{whence}\qquad
+    K(N) = \frac{N}{2} + O(1)
+    \quad\text{and}\quad
+    \lim_{N \to \infty} \frac{K(N)}{N} = \frac{1}{2}.
+  \]
+
+  \item \textbf{Phase Transition at $N = 7$: Pure Structural Proof that $K(7) = 3$ (Section~\ref{sec:seven})}: Exhaustive search at $N = 7$ is out of reach, as $(6!)^7 \approx 1.007 \times 10^{20}$. By analyzing augmenting and surgical rematchings around a maximum-cardinality matching in the mutual top-$3$ subgraph $G_{\le 3}$, we give a computer-free five-move proof that \emph{every} $7$-agent complete profile admits a $3$-stable matching (Theorem~\ref{thm:seven-upper}). Together with $K(7) \ge 3$ from Theorem~\ref{thm:circ-lower} ($k = 2$), this proves
+  \[
+    K(7) = 3 < 4 = \lceil 7/2 \rceil.
+  \]
+  Thus $K(N)$ exhibits a three-point plateau $K(5) = K(6) = K(7) = 3$ (Figure~\ref{fig:threshold-plot}), disproving universal tightness $K(N) = \lceil N/2 \rceil$ ($N \ge 3$) at the first size beyond $N = 6$. We carefully delineate this disproof of universal tightness from the eventual $\exists N_0$ variant in~\cite{FormalConjectures2026}, which Theorem~\ref{thm:sandwich} narrows for every $N \ge 8$ to the two-point set $\{\lceil N/2 \rceil - 1, \lceil N/2 \rceil\}$.
+
+  \item \textbf{Static Existence vs.\ Dynamic Convergence, and Odd Cycles (Section~\ref{sec:dynamics})}: We construct explicit $3$-periodic $\lfloor (N-1)/2 \rfloor$-blocking cycles for all $N \ge 5$ (Theorem~\ref{thm:cyclic-dyn}), yielding at $(N, k) = (7, 3)$ an unconditional strict separation between the universal existence threshold ($3$) and the universal convergence threshold ($4$; Corollary~\ref{cor:sep-seven}), as well as reachable-equilibrium failure under fair dynamics when combined with~\cite[Theorem~2]{FanelliMoscardelli2025} (Remark~\ref{rem:fair-trap}). On non-complete graphs, we prove $K(C_{2m+1}) = 2$ for every odd cycle $C_{2m+1}$ ($m \ge 1$; Theorem~\ref{thm:odd-cycle}).
+
+  \item \textbf{Formal Verification and Residual Conjecture (Section~\ref{sec:lean-open})}: We describe our ${\sim}3{,}640$-line Lean~4 formalization (with verbatim compatibility with \texttt{Roommates.lean} in~\cite{FormalConjectures2026}) and formulate the sharp residual conjecture $K(N) = \lfloor (N-1)/2 \rfloor$ for all $N \ge 7$, supported by adversarial optimization experiments through $N = 15$.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.67cm,y=0.64cm,>=Latex,font=\small]
+  \draw[->,thick] (0,0) -- (16.8,0) node[right] {$N$};
+  \draw[->,thick] (0,0) -- (0,8.7) node[above] {Threshold $k$};
+
+  \foreach \y in {1,...,8} {
+    \draw[gray!22] (0,\y) -- (16.2,\y);
+    \node[left,font=\footnotesize] at (0,\y) {$\y$};
+  }
+  \foreach \x in {1,...,16} {
+    \draw[gray!22] (\x,0) -- (\x,8.3);
+    \node[below,font=\footnotesize] at (\x,0) {$\x$};
+  }
+
+  \fill[blue!10,opacity=0.75]
+    (7,3) -- (8,3) -- (9,4) -- (10,4) -- (11,5) -- (12,5) -- (13,6) -- (14,6) -- (15,7) -- (16,7)
+    -- (16,8) -- (15,8) -- (14,7) -- (13,7) -- (12,6) -- (11,6) -- (10,5) -- (9,5) -- (8,4) -- (7,4) -- cycle;
+
+  \draw[red!75!black,dashed,thick]
+    (1,1) -- (2,1) -- (3,2) -- (4,2) -- (5,3) -- (6,3) -- (7,4) -- (8,4) -- (9,5)
+    -- (10,5) -- (11,6) -- (12,6) -- (13,7) -- (14,7) -- (15,8) -- (16,8);
+
+  \draw[blue!75!black,thick]
+    (7,3) -- (8,3) -- (9,4) -- (10,4) -- (11,5) -- (12,5) -- (13,6) -- (14,6) -- (15,7) -- (16,7);
+
+  \draw[gray!75!black,densely dotted,very thick]
+    (1,1) -- (2,1) -- (3,2) -- (14,2) -- (15,4) -- (16,4);
+
+  \foreach \x/\y in {1/1, 2/1, 3/2, 4/2, 5/3, 6/3} {
+    \fill[black] (\x,\y) circle (2.6pt);
+  }
+  \fill[teal!75!black] (7,3) circle (3.6pt);
+  \draw[teal!75!black,thick] (7,3) circle (5.5pt);
+  \draw[<-,teal!75!black,thick] (7.22,2.78) -- (8.55,1.42)
+    node[right,align=left,font=\footnotesize,text=teal!70!black]
+    {\textbf{Phase transition:} $K(7)=3 < \lceil 7/2\rceil = 4$\\[-1pt](Theorem~\ref{thm:seven-upper}, plateau $K(5)=K(6)=K(7)=3$)};
+
+  \begin{scope}[shift={(0.40,6.10)}]
+    \fill[white,draw=gray!50,rounded corners=2pt] (0,0) rectangle (11.65,2.35);
+    \draw[red!75!black,dashed,thick] (0.25,1.92) -- (1.05,1.92);
+    \node[right,font=\footnotesize] at (1.15,1.92) {Upper bound $\lceil N/2 \rceil$ (Corollary~\ref{cor:ceil-half}, \cite{FanelliMoscardelli2025})};
+    \draw[blue!75!black,thick] (0.25,1.35) -- (1.05,1.35);
+    \node[right,font=\footnotesize] at (1.15,1.35) {New lower bound $\lfloor (N-1)/2 \rfloor$ ($N \ge 7$, Theorem~\ref{thm:sandwich})};
+    \draw[gray!75!black,densely dotted,very thick] (0.25,0.78) -- (1.05,0.78);
+    \node[right,font=\footnotesize] at (1.15,0.78) {Prior lower bound $\Omega(\sqrt{N})$ (\cite[Theorem~3]{FanelliMoscardelli2025})};
+    \fill[black] (0.65,0.26) circle (2.4pt);
+    \node[right,font=\footnotesize] at (1.15,0.26) {Exact values $K(1\text{--}7) = 1,1,2,2,3,3,3$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Universal stability threshold $K(N)$ on complete markets $K_N$. Theorem~\ref{thm:sandwich} confines $K(N)$ to the unit-width shaded band $[\lfloor(N-1)/2\rfloor, \lceil N/2\rceil]$ for all $N \ge 7$, while Theorem~\ref{thm:seven-upper} proves $K(7) = 3 < 4 = \lceil 7/2 \rceil$.}
+\label{fig:threshold-plot}
+\end{figure}
+
+%======================================================================
+\section{Model, Notation, and Preliminaries}\label{sec:prelim}
+
+Let $G = (V, E)$ be a finite simple undirected graph, whose vertex set $V$ represents agents and whose edge set $E$ represents mutually acceptable potential partnerships. For each $i \in V$, let $N_G(i) := \{j \in V \mid \{i, j\} \in E\}$ denote $i$'s neighborhood and $\delta_i := |N_G(i)|$ its degree.
+
+\begin{definition}[Matching and Acceptability]\label{def:matching}
+A \emph{matching} on $V$ is an involution $\mu : V \to V$, meaning $\mu(\mu(i)) = i$ for all $i \in V$. An agent $i \in V$ with $\mu(i) = i$ is \emph{single} (unmatched); if $\mu(i) = j \ne i$, then $\{i, j\}$ is a \emph{matched pair}. The \emph{empty matching} $\mu_{\emptyset}$ fixes every $i \in V$. We write $\mathrm{matchedCard}(\mu) := |\{i \in V \mid \mu(i) \ne i\}|$, which is always even. A matching $\mu$ is \emph{acceptable} in $G$ if $\mu(i) \ne i$ implies $\{i, \mu(i)\} \in E$.
+\end{definition}
+
+\begin{definition}[$k$-Blocking Pairs and $k$-Stability]\label{def:k-stable}
+Following~\cite[Section~2]{FanelliMoscardelli2025}, a \emph{strict neighbor preference profile} on $G$ assigns to each $i \in V$ a bijection $\rk_i : N_G(i) \cup \{i\} \to \{1, \dots, \delta_i + 1\}$ with $\rk_i(i) = \delta_i + 1$, where rank $1$ is best and singlehood ($i$) is ranked last. More generally, for any rank function $\rk : V \times V \to \mathbb{N}$, integer $k \ge 1$, and matching $\mu$ on $V$, an ordered pair $(i, j) \in V \times V$ is a \emph{$k$-blocking pair} for $\mu$ in $G$ if:
+\begin{enumerate}[label=(\alph*),leftmargin=2.2em]
+  \item $\{i, j\} \in E$ (so $i \ne j$),
+  \item $\mu(i) \ne j$, and
+  \item $\rk_i(j) + k \le \rk_i(\mu(i))$ and $\rk_j(i) + k \le \rk_j(\mu(j))$.
+\end{enumerate}
+A matching $\mu$ is \emph{$k$-stable} in $(G, \rk)$ if $\mu$ is acceptable in $G$ and admits no $k$-blocking pair.
+\end{definition}
+
+\begin{definition}[Complete Profiles and Universal Stability Threshold]\label{def:threshold}
+When $G = K_N$ is the complete simple graph on $[N] := \{0, 1, \dots, N - 1\}$, every distinct pair is acceptable ($\delta_i = N - 1$). A \emph{complete preference profile} $p$ on $N$ agents specifies for each $i \in [N]$ a bijection $\sigma_i : [N] \to [N]$ ($0$-based rank) with $\sigma_i(i) = N - 1$; its $1$-based \emph{partner rank} is $\rk_i^p(j) := \sigma_i(j) + 1 \in \{1, \dots, N\}$, satisfying $\rk_i^p(i) = N$. Since $\mu_{\emptyset}$ is trivially $(N + 1)$-stable, the \emph{universal stability threshold}
+\begin{equation}\label{eq:K-def}
+  K(N) := \min\bigl\{\, k \in \mathbb{Z}_{\ge 1} \;\big|\; \text{every complete profile } p \text{ on } N \text{ agents admits a } k\text{-stable matching}\,\bigr\}
+\end{equation}
+is well defined for all $N \in \mathbb{N}$.
+\end{definition}
+
+\begin{remark}[Boundary Conventions at $N = 0, 1, 2$]\label{rem:edge-cases}
+In market-design prose we assume $N \ge 1$. In Lean~4 (\texttt{Roommates.stabilityThreshold}),~\eqref{eq:K-def} applies uniformly to all $N \in \mathbb{N}$; because $k \ge 1$ is enforced in~\eqref{eq:K-def}, $K(0) = 1$, alongside $K(1) = K(2) = 1$. Thus $K(N) \le \lceil N/2 \rceil = \lfloor (N+1)/2 \rfloor$ holds for all $N \ge 1$, while for $N \in \{1, 2\}$ the value $\lceil N/2 \rceil - 1 = 0$ lies outside $\mathbb{Z}_{\ge 1}$, so the failure of $k = \lceil N/2 \rceil - 1$ on small markets begins at $N = 3$.
+\end{remark}
+
+\begin{definition}[Blocking-Pair Move and $k$-Dynamics]\label{def:dynamics}
+Given an acceptable matching $\mu$ on $G$ and a $k$-blocking pair $\{i, j\}$ ($i \ne j$), executing the move $\{i, j\}$ produces the matching $\mu' = \mu_{\{i,j\}}$ defined by
+\[
+  \mu_{\{i,j\}}(x) :=
+  \begin{cases}
+    j & \text{if } x = i,\\
+    i & \text{if } x = j,\\
+    x & \text{if } x \notin \{i, j\} \text{ and } \mu(x) \in \{i, j\},\\
+    \mu(x) & \text{otherwise.}
+  \end{cases}
+\]
+That is, $i$ and $j$ match with each other, any former distinct partners $\mu(i)$ and $\mu(j)$ become single, and all remaining agents keep their partners~\cite[Section~2]{FanelliMoscardelli2025}. We write $\mu \xrightarrow{k} \mu'$ for such a step; an instance has \emph{cyclic $k$-dynamics} if there exists a periodic trajectory $\mu_0 \xrightarrow{k} \mu_1 \xrightarrow{k} \cdots \xrightarrow{k} \mu_r = \mu_0$ ($r \ge 2$), and satisfies \emph{$k$-convergence} if no cyclic $k$-dynamics exists.
+\end{definition}
+
+%======================================================================
+\section{Universal Monotonicity, General Degree Bound, and Small Markets}\label{sec:mono}
+
+\subsection{Universal Monotonicity}
+
+Proving $K(N) \le K(N+1)$ requires overcoming two simultaneous effects when extending an $N$-agent profile $p$ by a $(N+1)$-st agent $d$: first, every original agent's singlehood rank increases from $N$ to $N+1$; second, a $k$-stable matching $\widehat{\mu}$ on $[N+1]$ may match an original agent $i_0 \in [N]$ to $d$. Placing $d$ at rank $N$ (immediately ahead of singlehood $N+1$) for every $i \in [N]$ and redirecting any $d$-matched agent to singlehood resolves both effects simultaneously.
+
+\begin{theorem}[Universal Monotonicity]\label{thm:mono}
+For all integers $0 \le m \le n$, one has $K(m) \le K(n)$.
+\end{theorem}
+
+\begin{proof}
+Since $K(0) = 1 \le K(n)$, it suffices by induction to prove $K(N) \le K(N+1)$ for all $N \ge 1$. Let $k := K(N+1) \ge 1$, and let $p$ be any complete profile on $[N]$. Construct an $(N+1)$-agent profile $\widehat{p}$ on $[N+1] = [N] \cup \{d\}$ ($d := N$) by setting:
+\begin{itemize}[leftmargin=2em]
+  \item for $i \in [N]$: $\rk_i^{\widehat{p}}(j) := \rk_i^p(j)$ for $j \in [N] \setminus \{i\}$, $\rk_i^{\widehat{p}}(d) := N$, and $\rk_i^{\widehat{p}}(i) := N + 1$;
+  \item for $d$: $\rk_d^{\widehat{p}}(j) := j + 1$ for $j \in [N]$, and $\rk_d^{\widehat{p}}(d) := N + 1$.
+\end{itemize}
+Then $\widehat{p}$ is a valid complete profile on $N + 1$ agents, so by definition of $k = K(N+1)$ there exists a $k$-stable matching $\widehat{\mu}$ for $\widehat{p}$. Define $\mu : [N] \to [N]$ by
+\[
+  \mu(i) :=
+  \begin{cases}
+    i & \text{if } \widehat{\mu}(i) \in \{i, d\},\\
+    \widehat{\mu}(i) & \text{otherwise.}
+  \end{cases}
+\]
+If $\widehat{\mu}(i) \in \{i, d\}$ then $\mu(\mu(i)) = \mu(i) = i$; otherwise $j := \widehat{\mu}(i) \in [N] \setminus \{i\}$ satisfies $\widehat{\mu}(j) = i \notin \{j, d\}$, so $\mu(j) = i$ and $\mu(\mu(i)) = i$. Hence $\mu$ is a matching on $[N]$.
+
+We claim that $\rk_i^p(\mu(i)) \le \rk_i^{\widehat{p}}(\widehat{\mu}(i))$ for every $i \in [N]$:
+\begin{itemize}[leftmargin=2em]
+  \item if $\widehat{\mu}(i) = i$, then $\mu(i) = i$ and $\rk_i^p(i) = N < N + 1 = \rk_i^{\widehat{p}}(i)$;
+  \item if $\widehat{\mu}(i) = d$, then $\mu(i) = i$ and $\rk_i^p(i) = N = \rk_i^{\widehat{p}}(d)$;
+  \item if $\widehat{\mu}(i) = j \in [N] \setminus \{i\}$, then $\mu(i) = j$ and $\rk_i^p(j) = \rk_i^{\widehat{p}}(j)$.
+\end{itemize}
+Suppose $(i, j)$ ($i \ne j$ in $[N]$) were a $k$-blocking pair for $\mu$ in $p$. Note $\widehat{\mu}(i) \ne j$ (otherwise $\mu(i) = j$), and $\rk_i^{\widehat{p}}(j) = \rk_i^p(j)$, $\rk_j^{\widehat{p}}(i) = \rk_j^p(i)$. Chaining inequalities gives
+\[
+  \rk_i^{\widehat{p}}(j) + k = \rk_i^p(j) + k \le \rk_i^p(\mu(i)) \le \rk_i^{\widehat{p}}(\widehat{\mu}(i)),
+\]
+and symmetrically $\rk_j^{\widehat{p}}(i) + k \le \rk_j^{\widehat{p}}(\widehat{\mu}(j))$. Thus $(i, j)$ $k$-blocks $\widehat{\mu}$ in $\widehat{p}$, a contradiction. Hence $\mu$ is $k$-stable in $p$, proving $K(N) \le K(N+1)$.
+\end{proof}
+
+\subsection{General Degree Bound and Exact Small-Market Values}
+
+\begin{theorem}[General Graph Degree Bound]\label{thm:deg-upper}
+Let $G = (V, E)$ be a finite simple graph, $k \ge 1$ an integer, and $\rk : V \times V \to \mathbb{N}$ any function such that $1 \le \rk_i(j)$ for all $\{i, j\} \in E$ and $\rk_i(i) \le 2k$ for all $i \in V$. Then $(G, \rk)$ admits a $k$-stable matching.
+\end{theorem}
+
+\begin{proof}
+Let $\mathcal{M}_k$ be the nonempty finite set of acceptable matchings $\mu$ on $G$ satisfying $\rk_i(\mu(i)) \le k$ whenever $\mu(i) \ne i$ ($\mu_{\emptyset} \in \mathcal{M}_k$). Choose $\mu^* \in \mathcal{M}_k$ maximizing $\mathrm{matchedCard}(\mu^*)$. If $\{i, j\} \in E$ $k$-blocked $\mu^*$, neither $i$ nor $j$ could be matched in $\mu^*$ (since $\rk_i(\mu^*(i)) \le k$ and $\rk_i(j) \ge 1$ preclude $\rk_i(j) + k \le \rk_i(\mu^*(i))$). Thus $\mu^*(i) = i$ and $\mu^*(j) = j$, whence $\rk_i(j) \le \rk_i(i) - k \le k$ and $\rk_j(i) \le \rk_j(j) - k \le k$. Pairing $i \leftrightarrow j$ produces $\mu' \in \mathcal{M}_k$ with $\mathrm{matchedCard}(\mu') = \mathrm{matchedCard}(\mu^*) + 2$, contradicting maximality of $\mu^*$.
+\end{proof}
+
+\begin{corollary}[Complete-Market Upper Bound]\label{cor:ceil-half}
+For every $N \ge 1$, $K(N) \le \lceil N/2 \rceil = \lfloor (N + 1)/2 \rfloor$.
+\end{corollary}
+
+\begin{proof}
+Apply Theorem~\ref{thm:deg-upper} to $G = K_N$ with $k = \lfloor (N+1)/2 \rfloor$, noting $\rk_i^p(i) = N \le 2k$.
+\end{proof}
+
+\begin{proposition}[Exact Small-Market Thresholds]\label{prop:small-markets}
+One has $K(1) = 1$, $K(2) = 1$, $K(3) = 2$, $K(4) = 2$, $K(5) = 3$, and $K(6) = 3$.
+\end{proposition}
+
+\begin{proof}
+By Theorem~\ref{thm:mono} and Corollary~\ref{cor:ceil-half}, it suffices to exhibit a $3$-agent profile with no $1$-stable matching ($K(3) \ge 2$) and a $5$-agent profile with no $2$-stable matching ($K(5) \ge 3$). For $N = 3$, the cyclic profile $\rk_i(i+1 \bmod 3) = 1$, $\rk_i(i+2 \bmod 3) = 2$, $\rk_i(i) = 3$ leaves at least one agent $s$ single under any matching $\mu$; its predecessor $a := (s + 2) \bmod 3$ satisfies $\rk_a(\mu(a)) \in \{2, 3\}$, $\rk_a(s) = 1$, and $\rk_s(a) = 2 < 3 = \rk_s(s)$, so $(a, s)$ $1$-blocks $\mu$. For $N = 5$, consider the $1$-based partner-rank matrix (\texttt{CompleteProfile.fiveWitness}):
+\[
+  \bigl(\rk_i(j)\bigr)_{0 \le i,j \le 4} =
+  \begin{pmatrix}
+    5 & 1 & 2 & 3 & 4 \\
+    1 & 5 & 3 & 2 & 4 \\
+    4 & 2 & 5 & 1 & 3 \\
+    2 & 4 & 3 & 5 & 1 \\
+    4 & 2 & 1 & 3 & 5
+  \end{pmatrix}.
+\]
+Checking all $1 + \binom{5}{2} + 15 = 26$ involutions on $[5]$ confirms that every matching admits a $2$-blocking pair (\texttt{not\_isTwoStable\_fiveWitness}), whence $3 \le K(5) \le K(6) \le 3$.
+\end{proof}
+
+%======================================================================
+\section{Closing the $\Omega(\sqrt{N})$ Gap: The Circulant-Tournament Lower Bound}\label{sec:lower}
+
+Fanelli and Moscardelli~\cite[Theorem~3]{FanelliMoscardelli2025} established $K(N) = \Omega(\sqrt{N})$ by padding an odd cyclic party with $2k(k-1)$ (odd $k$) or $6k(k-1)$ (even $k$) auxiliary pairs so that consecutive party partners are separated by $k$ positions. We eliminate this quadratic blowup by replacing disjoint padding gadgets with a \emph{single} shared circulant structure $T$ of size $2k$ whose $k$ antipodal pairs rank each other first while all remaining internal edges form a regular tournament, coupled to a $3$-agent cyclic party $B$.
+
+\begin{definition}[Circulant-Tournament + $3$-Cycle Profile $\mathcal{P}_{\mathrm{circ}}(k)$]\label{def:circ-profile}
+Fix any integer $k \ge 2$ and set $N := 2k + 3$. Partition $[N] = T \sqcup B$ into $2k$ ``red'' tournament agents $T := \{0, 1, \dots, 2k - 1\}$ and $3$ ``black'' party agents $B := \{2k, 2k + 1, 2k + 2\} =: \{b_0, b_1, b_2\}$. For $i, j \in T$, write $\Delta(i, j) := (j + 2k - i) \bmod 2k \in \{0, \dots, 2k - 1\}$. Define the $1$-based partner rank $\rk_i(j)$ (\texttt{circulantTournamentProfile}) as follows (Figure~\ref{fig:circulant}):
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+  \item \textbf{Red agents ($i \in T$)}:
+  \[
+    \rk_i(j) :=
+    \begin{cases}
+      1 & \text{if } j \in T \text{ and } \Delta(i, j) = k \text{ (antipodal mate)},\\
+      \Delta(i, j) + 1 \in \{2, \dots, k\} & \text{if } j \in T \text{ and } 1 \le \Delta(i, j) \le k - 1,\\
+      k + 1 + r \in \{k+1, k+2, k+3\} & \text{if } j = b_r \in B \text{ ($r \in \{0, 1, 2\}$)},\\
+      \Delta(i, j) + 3 \in \{k+4, \dots, 2k+2\} & \text{if } j \in T \text{ and } k + 1 \le \Delta(i, j) \le 2k - 1,\\
+      2k + 3 & \text{if } j = i \text{ ($\Delta(i, j) = 0$)}.
+    \end{cases}
+  \]
+  \item \textbf{Black party agents ($b_r = 2k + r \in B$, $r \in \{0, 1, 2\}$)}:
+  \[
+    \rk_{b_r}(j) :=
+    \begin{cases}
+      1 & \text{if } j = b_{(r+1) \bmod 3},\\
+      j + 2 \in \{2, \dots, k\} & \text{if } j \in \{0, \dots, k - 2\} \subseteq T,\\
+      k + 1 & \text{if } j = b_{(r+2) \bmod 3},\\
+      j + 3 \in \{k + 2, \dots, 2k + 2\} & \text{if } j \in \{k - 1, \dots, 2k - 1\} \subseteq T,\\
+      2k + 3 & \text{if } j = b_r.
+    \end{cases}
+  \]
+\end{enumerate}
+\end{definition}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[>=Latex,font=\small,scale=0.92]
+  \begin{scope}[shift={(-4.35,0)}]
+    \draw[blue!60!black,thick,dashed] (0,0) circle (1.95cm);
+    \foreach \ang/\lbl in {90/$0$, 30/$1$, -30/$\cdots$, -90/$k$, -150/$\cdots$, 150/$2k{-}1$} {
+      \node[circle,draw=blue!70!black,fill=blue!8,inner sep=1.2pt,minimum size=18pt,font=\scriptsize]
+        (T\ang) at (\ang:1.95cm) {\lbl};
+    }
+    \draw[<->,purple!80!black,very thick] (T90) -- node[fill=white,inner sep=1.2pt,font=\scriptsize] {rk $1$ / rk $1$} (T-90);
+    \draw[->,blue!75!black,thick,bend left=18] (T90) to node[above right,font=\scriptsize,inner sep=1pt] {rk $2..k$} (T30);
+    \node[below,align=center,font=\footnotesize] at (0,-2.40)
+      {$T = \mathbb{Z}_{2k}$: $k$ antipodal pairs $\{t, t{+}k\}$ at rk $1$;\\$1 \le \Delta < k \implies \rk_i(j) \le k,\; \rk_j(i) \ge k{+}4$};
+  \end{scope}
+
+  \begin{scope}[shift={(4.45,0)}]
+    \node[circle,draw=red!75!black,fill=red!8,minimum size=20pt] (B0) at (90:1.42cm) {$b_0$};
+    \node[circle,draw=red!75!black,fill=red!8,minimum size=20pt] (B1) at (-30:1.42cm) {$b_1$};
+    \node[circle,draw=red!75!black,fill=red!8,minimum size=20pt] (B2) at (210:1.42cm) {$b_2$};
+    \draw[->,red!75!black,very thick] (B0) -- node[right=2pt,font=\scriptsize] {rk $1$ / $k{+}1$} (B1);
+    \draw[->,red!75!black,very thick] (B1) -- node[below=2pt,font=\scriptsize] {rk $1$ / $k{+}1$} (B2);
+    \draw[->,red!75!black,very thick] (B2) -- node[left=2pt,font=\scriptsize] {rk $1$ / $k{+}1$} (B0);
+    \node[below,align=center,font=\footnotesize] at (0,-2.40)
+      {$B = \{b_0,b_1,b_2\}$: $\rk_{b_r}(b_{r+1})=1$,\\$\rk_{b_r}(b_{r+2})=k{+}1$, $\rk_{b_r}(b_r)=2k{+}3$};
+  \end{scope}
+
+  \draw[<->,teal!70!black,very thick] (-1.95,-0.10) -- (2.05,-0.10)
+    node[midway,above=2pt,font=\scriptsize,align=center]
+    {Forced cross-edge $r_* \leftrightarrow b_*$\\($\rk_{r_*}(b_*) \ge k{+}1$)};
+\end{tikzpicture}
+\caption{Architecture of $\mathcal{P}_{\mathrm{circ}}(k)$ on $N = 2k + 3$ agents ($k \ge 2$). Because $B$ cannot stabilize internally, at least one cross-edge $r_* \leftrightarrow b_*$ breaks an antipodal pair in $T$, triggering a parity/pigeonhole cascade across $T$.}
+\label{fig:circulant}
+\end{figure}
+
+One checks directly that for every $i \in [N]$, the ranges in Definition~\ref{def:circ-profile} partition $\{1, \dots, 2k + 3\}$ with $\rk_i(i) = 2k + 3$ (notice $k \ge 2$ ensures $k - 1 \ge 1$, so $\{0, \dots, k-2\}$ has $k - 1$ elements occupying ranks $\{2, \dots, k\}$ on each $b_r$'s list).
+
+\begin{theorem}[Circulant-Tournament Lower Bound]\label{thm:circ-lower}
+For every integer $k \ge 2$, the profile $\mathcal{P}_{\mathrm{circ}}(k)$ on $N = 2k + 3$ agents admits no $k$-stable matching. Consequently, $K(2k + 3) \ge k + 1$.
+\end{theorem}
+
+\begin{proof}
+Suppose for contradiction that $\mu$ is a $k$-stable matching for $\mathcal{P}_{\mathrm{circ}}(k)$.
+
+\smallskip
+\noindent\textbf{Step 1: At least one black agent matches into $T$.}
+Suppose $\mu(B) \subseteq B$. Because $\mu|_B$ is an involution on the $3$-element set $B$, at least one agent $b_r \in B$ is single ($\mu(b_r) = b_r$, $\rk_{b_r}(\mu(b_r)) = 2k + 3$). Let $b_{r-1} := b_{(r+2) \bmod 3}$ be its cyclic predecessor. Since $\mu(B) \subseteq B$ and $\mu(b_r) = b_r$, we have $\mu(b_{r-1}) \in \{b_{r-1}, b_{(r+1) \bmod 3}\}$, so $\rk_{b_{r-1}}(\mu(b_{r-1})) \in \{k + 1, 2k + 3\}$; in either case, $\rk_{b_{r-1}}(\mu(b_{r-1})) \ge k + 1$. Meanwhile, $\rk_{b_{r-1}}(b_r) = 1$ and $\rk_{b_r}(b_{r-1}) = k + 1$. Because $1 + k \le k + 1 \le \rk_{b_{r-1}}(\mu(b_{r-1}))$ and $(k + 1) + k = 2k + 1 \le 2k + 3 = \rk_{b_r}(\mu(b_r))$, the pair $(b_{r-1}, b_r)$ $k$-blocks $\mu$, a contradiction. Thus there exist $b_* \in B$ and $r_* \in T$ with $\mu(b_*) = r_*$ and $\mu(r_*) = b_*$.
+
+\smallskip
+\noindent\textbf{Step 2: Counting broken antipodal pairs vs.\ ``happy'' tournament agents.}
+Define the set of broken antipodal indices, broken endpoints, and ``happy'' broken endpoints in $T$:
+\begin{align*}
+  \mathrm{BP} &:= \{\, t \in \{0, \dots, k - 1\} \mid \mu(t) \ne t + k \,\},\\
+  W &:= \{\, x \in T \mid \mu(x) \ne (x + k) \bmod 2k \,\},\\
+  H &:= \{\, x \in W \mid \rk_x(\mu(x)) \le k \,\}.
+\end{align*}
+Since $\mu$ is an involution, an antipodal pair $\{t, t + k\}$ ($0 \le t < k$) is unmatched to each other at $t$ if and only if it is unmatched at $t + k$. Thus $W = \mathrm{BP} \sqcup \{t + k \mid t \in \mathrm{BP}\}$, giving
+\begin{equation}\label{eq:W-card}
+  |W| = 2\,|\mathrm{BP}|.
+\end{equation}
+Note also that $r_* \in W$, because $\mu(r_*) = b_* \notin T$.
+
+For each $t \in \mathrm{BP}$, consider its two antipodal endpoints $u := t \in W$ and $v := t + k \in W$. By Definition~\ref{def:circ-profile}(1), $\Delta(u, v) = \Delta(v, u) = k$, so $\rk_u(v) = \rk_v(u) = 1$, while $\mu(u) \ne v$. If both $\rk_u(\mu(u)) \ge k + 1$ and $\rk_v(\mu(v)) \ge k + 1$, then $1 + k \le \rk_u(\mu(u))$ and $1 + k \le \rk_v(\mu(v))$, so $(u, v)$ would $k$-block $\mu$! Hence for every $t \in \mathrm{BP}$, at least one of $t$ or $t + k$ lies in $H$. Because the map $\pi : H \to \{0, \dots, k - 1\}$ given by $\pi(x) := x \bmod k$ covers $\mathrm{BP}$, we obtain
+\begin{equation}\label{eq:BP-le-H}
+  |\mathrm{BP}| \le |H|.
+\end{equation}
+
+\smallskip
+\noindent\textbf{Step 3: Disjointness of $H$ and $\mu(H)$ inside $W \setminus \{r_*\}$.}
+Take any $x \in H$, so $x \in W$ and $\rk_x(\mu(x)) \le k$. Inspecting Definition~\ref{def:circ-profile}(1):
+\begin{itemize}[leftmargin=2em]
+  \item $\mu(x)$ cannot lie in $B$ (ranks $k+1, k+2, k+3 > k$) and cannot equal $x$ (rank $2k+3 > k$), so $y := \mu(x) \in T \setminus \{x\}$;
+  \item $\Delta(x, y) \ne k$ because $x \in W$ ($\mu(x) \ne (x + k) \bmod 2k$);
+  \item therefore $\rk_x(y) \le k$ forces $1 \le \Delta(x, y) \le k - 1$.
+\end{itemize}
+From $y = \mu(x) \in T$ and $\Delta(x, y) \ne k$, it follows that $\mu(y) = x \ne (y + k) \bmod 2k$, so $y \in W$. Crucially, however, $\Delta(y, x) = 2k - \Delta(x, y)$ satisfies $k + 1 \le \Delta(y, x) \le 2k - 1$, so by Definition~\ref{def:circ-profile}(1),
+\[
+  \rk_y(\mu(y)) = \rk_y(x) = \Delta(y, x) + 3 \ge k + 4 > k,
+\]
+which means $y = \mu(x) \notin H$! Consequently, $H \cap \mu(H) = \emptyset$. Furthermore, $r_* \notin H$ (since $\mu(r_*) = b_* \notin T$) and $r_* \notin \mu(H)$ (if $r_* = \mu(x)$ for $x \in H$, then $x = \mu(r_*) = b_* \notin T$, impossible). Thus $H \sqcup \mu(H) \subseteq W \setminus \{r_*\}$. Since $\mu$ is injective and $r_* \in W$, we conclude from~\eqref{eq:W-card} and~\eqref{eq:BP-le-H} that
+\[
+  2\,|\mathrm{BP}| \le 2\,|H| = |H \sqcup \mu(H)| \le |W \setminus \{r_*\}| = |W| - 1 = 2\,|\mathrm{BP}| - 1,
+\]
+a contradiction. Therefore no $k$-stable matching exists on $\mathcal{P}_{\mathrm{circ}}(k)$.
+\end{proof}
+
+\begin{theorem}[Tight Asymptotic Sandwich for All $N \ge 7$]\label{thm:sandwich}
+For every integer $N \ge 7$,
+\begin{equation}\label{eq:sandwich}
+  \left\lfloor \frac{N - 1}{2} \right\rfloor \le K(N) \le \left\lfloor \frac{N + 1}{2} \right\rfloor.
+\end{equation}
+In particular, $K(N) \in \{\lceil N/2 \rceil - 1, \lceil N/2 \rceil\}$ for all $N \ge 7$, and $\lim_{N \to \infty} K(N)/N = 1/2$.
+\end{theorem}
+
+\begin{proof}
+The upper bound is Corollary~\ref{cor:ceil-half}. For the lower bound, let $N \ge 7$. If $N = 2k + 3$ is odd, then $k = (N - 3)/2 \ge 2$ and Theorem~\ref{thm:circ-lower} gives $K(N) \ge k + 1 = \lfloor (N - 1)/2 \rfloor$. If $N = 2k + 4$ is even, then $k = (N - 4)/2 \ge 2$, and combining Theorem~\ref{thm:circ-lower} with Theorem~\ref{thm:mono} gives $K(2k + 4) \ge K(2k + 3) \ge k + 1 = \lfloor (N - 1)/2 \rfloor$.
+\end{proof}
+
+%======================================================================
+\section{Phase Transition at $N = 7$: Pure Structural Proof that $K(7) = 3$}\label{sec:seven}
+
+Theorem~\ref{thm:sandwich} at $N = 7$ restricts $K(7)$ to $\{3, 4\}$. Because $K(N) = \lceil N/2 \rceil$ holds for every $1 \le N \le 6$ (Proposition~\ref{prop:small-markets}), extrapolation naturally suggests $K(7) = \lceil 7/2 \rceil = 4$. Remarkably, $K(7) = 3$. We now present a completely self-contained, computer-free structural proof that every $7$-agent complete preference profile admits a $3$-stable matching (\texttt{exists\_threeStable\_seven}).
+
+\subsection{Maximum Mutual Top-$3$ Matching and Surgical Framework}
+
+Fix a complete profile $p$ on $V = [7]$ ($\rk_x(x) = 7$ for all $x \in V$, and $\rk_x(y) \in \{1, \dots, 6\}$ for $y \ne x$). Suppose for contradiction that \emph{no} matching on $V$ is $3$-stable for $p$.
+
+Let $G_{\le 3}$ be the undirected graph on $V$ in which $\{x, y\}$ ($x \ne y$) is an edge if and only if $\rk_x(y) \le 3$ and $\rk_y(x) \le 3$. Among all matchings $\mu$ contained in $G_{\le 3}$ (i.e., $\mu(x) \ne x \implies \rk_x(\mu(x)) \le 3$), choose a matching $\mu_1$ maximizing $\mathrm{matchedCard}(\mu_1)$. Partition $V = R \sqcup U$ into the \emph{red} (matched) and \emph{black} (unmatched) vertices of $\mu_1$:
+\[
+  R := \{x \in V \mid \mu_1(x) \ne x\},
+  \qquad
+  U := \{x \in V \mid \mu_1(x) = x\},
+  \qquad
+  |R| + |U| = 7.
+\]
+Observe immediately that:
+\begin{enumerate}[label=(P\arabic*),leftmargin=2.4em]
+  \item No agent $x$ matched to a partner $\mu(x)$ with $\rk_x(\mu(x)) \le 3$ can ever participate in a $3$-blocking pair for $\mu$ (since $\rk_x(y) \ge 1$ implies $\rk_x(y) + 3 \ge 4 > \rk_x(\mu(x))$).
+  \item For distinct $u, v \in U$, we cannot have both $\rk_u(v) \le 3$ and $\rk_v(u) \le 3$ (otherwise pairing $u \leftrightarrow v$ augments $\mu_1$ inside $G_{\le 3}$).
+  \item $|R|$ is even and $|U| \ge 3$ is odd: if $|U| = 1$ with $U = \{s\}$, then every $r \in R$ has $\rk_r(\mu_1(r)) \le 3$, so by~(P1) no $r \in R$ can $3$-block $\mu_1$, leaving at most the single vertex $s$, which cannot block with itself---making $\mu_1$ already $3$-stable!
+\end{enumerate}
+
+For every agent $x \in V$, define its unique \emph{rank-$4$ pivot} $w(x) := (\rk_x)^{-1}(4) \in V \setminus \{x\}$, and for each $u \in U$ define its \emph{red top-$3$ target set}
+\[
+  A(u) := \{\, r \in R \mid \rk_u(r) \le 3 \,\}.
+\]
+Our proof tests carefully chosen candidate matchings $\mu$ obtained from $\mu_1$ by five surgical moves (Figure~\ref{fig:five-moves}); since $\mu$ cannot be $3$-stable, the surviving $3$-blocking pair $(i, j)$ forces rigid rank invariants until $A(\cdot)$ collapses into a contradiction.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[>=Latex,font=\scriptsize,scale=0.95]
+  % Panel 1: Move 1 (top-left)
+  \begin{scope}[shift={(0,0)}]
+    \draw[rounded corners=3pt,gray!60] (-3.15,-1.55) rectangle (3.15,1.50);
+    \node[font=\bfseries\footnotesize] at (0,1.22) {Move 1 ($0$-swap on $U$)};
+    \node[circle,draw=black,fill=gray!15,minimum size=17pt,inner sep=1pt] (s) at (-1.35,0.48) {$s$};
+    \node[circle,draw=black,fill=gray!15,minimum size=17pt,inner sep=0.5pt] (ws) at (1.15,0.48) {$w(s)$};
+    \node[circle,draw=black,fill=gray!15,minimum size=17pt,inner sep=1pt] (q) at (1.15,-0.36) {$q$};
+    \draw[very thick,blue!70!black] (ws) -- node[right=2pt] {$\mu_2$} (q);
+    \draw[dashed,red!75!black,thick,->] (s) -- node[above=1pt] {$3$-blocks} (ws);
+    \node[align=center] at (0,-1.08)
+      {Forces $w(s)\in U$, $\rk_{w(s)}(s)=1$,\\and $|A(u)|=2$ for all $u\in U$};
+  \end{scope}
+
+  % Panel 2: Move 2 (top-right)
+  \begin{scope}[shift={(6.95,0)}]
+    \draw[rounded corners=3pt,gray!60] (-3.15,-1.55) rectangle (3.15,1.50);
+    \node[font=\bfseries\footnotesize] at (0,1.22) {Move 2 ($1$-swap-a)};
+    \node[circle,draw=black,fill=gray!15,minimum size=17pt,inner sep=1pt] (s2) at (-1.95,0.48) {$s$};
+    \node[circle,draw=black,fill=gray!15,minimum size=17pt,inner sep=1pt] (u2) at (-0.65,0.48) {$u$};
+    \node[circle,draw=black,fill=gray!15,minimum size=17pt,inner sep=1pt] (q2) at (-0.65,-0.36) {$q$};
+    \node[circle,draw=red!75!black,fill=red!10,minimum size=17pt,inner sep=1pt] (r2) at (1.25,0.48) {$r$};
+    \node[circle,draw=red!75!black,fill=red!10,minimum size=17pt,inner sep=1pt] (rp2) at (1.25,-0.36) {$r'$};
+    \draw[very thick,blue!70!black] (u2) -- (r2);
+    \draw[very thick,blue!70!black] (q2) -- (rp2);
+    \draw[dashed,red!75!black,thick,<->] (r2) -- node[right=2pt] {$3$-blocks} (rp2);
+    \node[align=center] at (0,-1.08)
+      {Eliminates $G_{\le 3}(U,R)$;\\forces $\rk_r(r'){+}3\le\rk_r(u)$};
+  \end{scope}
+
+  % Panel 3: Move 3 (bottom-left)
+  \begin{scope}[shift={(0,-3.50)}]
+    \draw[rounded corners=3pt,gray!60] (-3.15,-1.55) rectangle (3.15,1.50);
+    \node[font=\bfseries\footnotesize] at (0,1.22) {Move 3 ($1$-swap-red-single)};
+    \node[circle,draw=red!75!black,fill=red!10,minimum size=17pt,inner sep=1pt] (x3) at (-1.35,0.48) {$x$};
+    \node[circle,draw=red!75!black,fill=red!10,minimum size=17pt,inner sep=1pt] (y3) at (1.35,0.48) {$y$};
+    \node[circle,draw=black,fill=gray!15,minimum size=17pt,inner sep=1pt] (s3) at (-1.35,-0.36) {$s$};
+    \node[circle,draw=black,fill=gray!15,minimum size=17pt,inner sep=1pt] (xs3) at (1.35,-0.36) {$x_*$};
+    \draw[very thick,blue!70!black] (x3) -- (s3);
+    \draw[dashed,red!75!black,thick,<->] (s3) -- node[fill=white,inner sep=1pt] {$3$-blocks} (y3);
+    \node[align=center] at (0,-1.08)
+      {$\rk_x(s)\le 3 \implies \rk_y(s)=4,\; y\in A(s)$,\\forcing $|R|=4$ and $|U|=3$};
+  \end{scope}
+
+  % Panel 4: Moves 4A & 4B (bottom-right)
+  \begin{scope}[shift={(6.95,-3.50)}]
+    \draw[rounded corners=3pt,gray!60] (-3.15,-1.55) rectangle (3.15,1.50);
+    \node[font=\bfseries\footnotesize] at (0,1.22) {Moves 4A \& 4B ($2$-swap surgeries)};
+    \node[circle,draw=red!75!black,fill=red!10,minimum size=16pt,inner sep=1pt] (z1) at (-1.55,0.55) {$z_1$};
+    \node[circle,draw=red!75!black,fill=red!10,minimum size=16pt,inner sep=1pt] (z2) at (1.55,0.55) {$z_2$};
+    \node[circle,draw=red!75!black,fill=red!10,minimum size=16pt,inner sep=1pt] (a4) at (-1.55,-0.08) {$a$};
+    \node[circle,draw=red!75!black,fill=red!10,minimum size=16pt,inner sep=1pt] (b4) at (1.55,-0.08) {$b$};
+    \node[circle,draw=black,fill=gray!15,minimum size=16pt,inner sep=1pt] (u4) at (-0.45,-0.36) {$u$};
+    \node[circle,draw=black,fill=gray!15,minimum size=16pt,inner sep=0.3pt] (wu4) at (0.45,-0.36) {$w(u)$};
+    \draw[very thick,blue!70!black] (z1) -- (z2);
+    \draw[very thick,blue!70!black] (u4) -- (a4);
+    \draw[very thick,blue!70!black] (wu4) -- (b4);
+    \node[align=center] at (0,-1.08)
+      {Localizes block to $\{z_2, a, b\}$;\\eliminates $\crossAdj$ under $\hasU$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Summary of the five surgical moves on $V = R \sqcup U$ proving $K(7) = 3$. Solid blue segments denote pairs matched in the test matching $\mu$; dashed red arrows indicate the uniquely forced $3$-blocking pair.}
+\label{fig:five-moves}
+\end{figure}
+
+\subsection{Step 1: Move 1 ($0$-Swap on $U$) and the Cycle Bijection $w|_U$}
+
+\begin{lemma}[Move 1 Consequences]\label{lem:move1}
+The pivot map $w$ satisfies:
+\begin{enumerate}[label=(\alph*),leftmargin=2.2em]
+  \item For every $s \in U$, $w(s) \in U$ and $\rk_{w(s)}(s) \le 3$.
+  \item For every $s \in U$ and every $q \in U \setminus \{s, w(s)\}$, $\rk_{w(s)}(s) + 3 \le \rk_{w(s)}(q)$.
+  \item $w$ restricts to a bijection $w|_U : U \to U$ with no fixed points and no $2$-cycles; denoting its inverse on $U$ by $\winv : U \to U$, every $u \in U$ satisfies $\rk_u(\winv(u)) = 1$ and $|A(u)| = 2$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Fix $s \in U$. Since $|U| \ge 3$ is odd, $U \setminus \{s\}$ has non-zero even cardinality $|U| - 1$. For any fixed-point-free matching $\mu_2$ on $U \setminus \{s\}$, consider the composite matching $\mu := \mu_1|_R \sqcup \mu_2|_{U \setminus \{s\}}$ leaving $s$ single. By~(P1), no $r \in R$ can $3$-block $\mu$. If two agents $i, j \in U \setminus \{s\}$ $3$-blocked $\mu$, then since $\mu(i) = \mu_2(i) \ne i$ and $\mu(j) = \mu_2(j) \ne j$ have partner ranks $\le 6$, we would get $\rk_i(j) \le 6 - 3 = 3$ and $\rk_j(i) \le 3$, contradicting~(P2). Hence the $3$-blocking pair for $\mu$ has the form $(s, q)$ for some $q \in U \setminus \{s\}$. Now $\rk_q(\mu(q)) \le 6$ forces $\rk_q(s) \le 3$, so~(P2) forces $\rk_s(q) \ge 4$; meanwhile $\rk_s(q) + 3 \le \rk_s(s) = 7$ forces $\rk_s(q) \le 4$. Thus $\rk_s(q) = 4$, i.e., $q = w(s) \in U$, $\rk_{w(s)}(s) \le 3$, and $\rk_{w(s)}(s) + 3 \le \rk_{w(s)}(\mu_2(w(s)))$.
+
+Choosing any fixed-point-free $\mu_2$ on $U \setminus \{s\}$ yields~(a). Given any $q \in U \setminus \{s, w(s)\}$, $|U \setminus \{s, w(s), q\}| = |U| - 3$ is even, so we may choose $\mu_2$ matching $w(s) \leftrightarrow q$ and pairing the rest of $U \setminus \{s\}$, yielding~(b).
+
+For~(c), if $s_1 \ne s_2$ in $U$ satisfied $w(s_1) = w(s_2) =: u$, then $s_2 \in U \setminus \{s_1, w(s_1)\}$, so~(b) and~(a) give $1 + 3 \le \rk_u(s_1) + 3 \le \rk_u(s_2) \le 3$, impossible. Thus $w|_U : U \to U$ is injective on the finite set $U$, hence bijective. We already have $w(s) \ne s$, and if $w(w(s)) = s$ then $4 = \rk_{w(s)}(w(w(s))) = \rk_{w(s)}(s) \le 3$ by~(a), impossible. Hence for every $u \in U$, $w(u) \in U \setminus \{\winv(u), u\}$. Applying~(b) to $s = \winv(u)$ and $q = w(u)$ yields $\rk_u(\winv(u)) + 3 \le \rk_u(w(u)) = 4$, forcing $\rk_u(\winv(u)) = 1$. Finally, among $u$'s three top-$3$ choices $\{z \in V \mid \rk_u(z) \le 3\}$, any $z \in U \setminus \{\winv(u)\}$ lies in $U \setminus \{\winv(u), u\}$ (as $\rk_u(u) = 7 > 3$), where~(b) gives $\rk_u(z) \ge \rk_u(\winv(u)) + 3 = 4$. Thus $\{z \in V \mid \rk_u(z) \le 3\} = \{\winv(u)\} \sqcup A(u)$, whence $|A(u)| = 3 - 1 = 2$.
+\end{proof}
+
+\subsection{Step 2: Cross-Augmenting Exclusion and Move 2 ($1$-Swap-a)}
+
+\begin{lemma}[Cross-Augmenting Exclusion and Invariant (I3)]\label{lem:move2}
+\begin{enumerate}[label=(\alph*),leftmargin=2.2em]
+  \item \emph{(Cross-augmenting exclusion)} If $u, v \in U$ ($u \ne v$) and $r \in R$ satisfy $\rk_u(r) \le 3$ and $\rk_r(u) \le 3$, then it is not the case that both $\rk_v(\mu_1(r)) \le 3$ and $\rk_{\mu_1(r)}(v) \le 3$.
+  \item \emph{(No mutual top-$3$ $U$--$R$ edge)} For all $u \in U$ and $r \in R$, $\neg(\rk_u(r) \le 3 \wedge \rk_r(u) \le 3)$.
+  \item \emph{(Invariant \textup{(I3)})} For every $u \in U$, $r \in A(u)$, and $q \in U \setminus \{\winv(u), u\}$, writing $r' := \mu_1(r)$,
+  \[
+    \rk_r(r') + 3 \le \rk_r(u)
+    \qquad\text{and}\qquad
+    \rk_{r'}(r) + 3 \le \rk_{r'}(q).
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Otherwise, replacing the single matched edge $\{r, \mu_1(r)\}$ of $\mu_1$ by the two edges $\{u, r\}$ and $\{v, \mu_1(r)\}$ stays inside $G_{\le 3}$ and increases $\mathrm{matchedCard}$ by $2$, contradicting maximality of $\mu_1$.
+
+For~(b) and~(c), fix $u \in U$, $r \in A(u)$ ($\rk_u(r) \le 3$), and $q \in U \setminus \{s, u\}$ where $s := \winv(u)$ (for~(b), take $q := w(u) \in U \setminus \{s, u\}$). Let $r' := \mu_1(r) \in R \setminus \{r\}$. Since $|U \setminus \{s, u, q\}| = |U| - 3$ is even, form a matching $\mu$ that leaves $s$ single, matches $u \leftrightarrow r$ and $q \leftrightarrow r'$, pairs $U \setminus \{s, u, q\}$ arbitrarily, and retains $\mu_1$ on $R \setminus \{r, r'\}$. By~(P1), neither $u$ ($\rk_u(r) \le 3$) nor any $z \in R \setminus \{r, r'\}$ can $3$-block $\mu$, so any $3$-blocking pair $(i, j)$ of $\mu$ has endpoints in $(U \setminus \{u\}) \cup \{r, r'\}$. Moreover, no $v \in U \setminus \{u\}$ can $3$-block with another $y \in U \setminus \{u\}$: if neither is $s$, both are matched ($\rk \le 6$), violating~(P2); if $v = s$, then $\rk_s(s) = 7$ and $\rk_y(\mu(y)) \le 6$ give $\rk_y(s) \le 3$ and $\rk_s(y) = 4$ by~(P2), forcing $y = w(s) = u$, contradicting $y \ne u$.
+
+To prove~(b), assume $\rk_r(u) \le 3$. Then $r$ also has $\rk_r(\mu(r)) = \rk_r(u) \le 3$ and cannot $3$-block $\mu$. Thus the blocking pair must link some $v \in U \setminus \{u\}$ with $r'$. If $v \ne s$, then $\rk_v(\mu(v)) \le 6$ and $\rk_{r'}(q) \le 6$ give $\rk_v(r') \le 3$ and $\rk_{r'}(v) \le 3$, contradicting~(a). If $v = s$, then $\rk_{r'}(s) \le 3$ and $\rk_s(r') \le 7 - 3 = 4$; since $w(s) = u \in U$ while $r' \in R$, $\rk_s(r') \ne 4$, so $\rk_s(r') \le 3$, again contradicting~(a)! This proves~(b).
+
+With~(b) established, no $v \in U \setminus \{u\}$ can $3$-block with $r$ or $r'$ either (if $v \ne s$, both partners have rank $\le 6$, forcing a mutual top-$3$ edge $\{v, r\}$ or $\{v, r'\}$ contradicting~(b); if $v = s$, $\rk_s \ne 4$ on $R$ again forces a mutual top-$3$ edge with $s$). Hence the unique possible $3$-blocking pair for $\mu$ is $\{r, r'\}$ itself! Since $\mu(r) = u$ and $\mu(r') = q$, the $3$-blocking condition for $\{r, r'\}$ is precisely $\rk_r(r') + 3 \le \rk_r(u)$ and $\rk_{r'}(r) + 3 \le \rk_{r'}(q)$, establishing~(c).
+\end{proof}
+
+\subsection{Step 3: Move 3 ($1$-Swap-Red-Single) and Exact Cardinalities $|R| = 4, |U| = 3$}
+
+\begin{lemma}[Invariant (I4) and Exact Partition Sizes]\label{lem:move3}
+\begin{enumerate}[label=(\alph*),leftmargin=2.2em]
+  \item \emph{(Invariant \textup{(I4)})} For every $x \in R$ and $s \in U$, if $\rk_x(s) \le 3$, then $\rk_{\mu_1(x)}(s) = 4$ and $\mu_1(x) \in A(s)$.
+  \item One has $|R| = 4$ and $|U| = 3$. Moreover, for any $u \in U$, $U = \{\winv(u), u, w(u)\}$ with $w(w(u)) = \winv(u)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Let $y := \mu_1(x) \in R \setminus \{x\}$ and $x_* := w(y)$. We choose a fixed-point-free matching $\mu_U$ on $U \setminus \{s\}$ such that if $x_* \in U \setminus \{s\}$, then $\rk_{x_*}(y) + 3 > \rk_{x_*}(\mu_U(x_*))$: specifically, if $x_* \in U \setminus \{s\}$, pair $x_*$ in $\mu_U$ with $\mathrm{partner} := \winv(x_*)$ when $\winv(x_*) \ne s$ (giving $\rk_{x_*}(\mathrm{partner}) = 1 < \rk_{x_*}(y) + 3$), and with $\mathrm{partner} := w(x_*) \in U \setminus \{s, x_*\}$ when $\winv(x_*) = s$ (note $w(x_*) \ne s$ since $w$ has no $2$-cycle; then $\rk_{x_*}(s) = 1$, so $y \ne s$ has $\rk_{x_*}(y) \ge 2$, whence $\rk_{x_*}(\mathrm{partner}) = 4 < 2 + 3 \le \rk_{x_*}(y) + 3$).
+
+Form $\mu$ by matching $x \leftrightarrow s$, leaving $y$ single, applying $\mu_U$ on $U \setminus \{s\}$, and keeping $\mu_1$ on $R \setminus \{x, y\}$. Neither $x$ ($\rk_x(s) \le 3$) nor $R \setminus \{x, y\}$ can $3$-block $\mu$. For any $v \in U \setminus \{s\}$, $\mu(v) = \mu_U(v) \ne v$ ($\rk \le 6$): $v$ cannot $3$-block with any $b \in U$ (since $\mu(s) = x \ne s$ also has $\rk_s(x) \le 6$, violating~(P2)), and if $(v, y)$ $3$-blocked $\mu$, then $\rk_y(y) = 7$ and Lemma~\ref{lem:move2}(b) would force $\rk_v(y) \le 3$ and $\rk_y(v) = 4$, i.e., $v = x_*$, contradicting our choice of $\mu_U(x_*)$! Therefore the unique $3$-blocking pair of $\mu$ is $\{s, y\}$. Since $\rk_s(\mu(s)) = \rk_s(x) \le 6$ and $\rk_y(y) = 7$, this yields $\rk_s(y) \le 3$ (so $y \in A(s)$) and $\rk_y(s) \le 4$; by Lemma~\ref{lem:move2}(b), $\rk_y(s) \ge 4$, so $\rk_y(s) = 4$.
+
+(b) Pick $u_0 \in U$; since $A(u_0) \subseteq R$ and $|A(u_0)| = 2$ (Lemma~\ref{lem:move1}(c)), $|R| \ge 2$. Pick $x_0 \in R$ and let $T_3(x_0) := \{z \in V \mid \rk_{x_0}(z) \le 3\}$ ($|T_3(x_0)| = 3$). By~(a), every $s \in T_3(x_0) \cap U$ satisfies $\rk_{\mu_1(x_0)}(s) = 4$; by injectivity of $\rk_{\mu_1(x_0)}$, $|T_3(x_0) \cap U| \le 1$. Thus $|T_3(x_0) \cap R| \ge 2$, and since $x_0 \notin T_3(x_0)$, $R \supseteq \{x_0\} \sqcup (T_3(x_0) \cap R)$ has size $|R| \ge 3$. Because $|R|$ is even, $|U| \ge 3$, and $|R| + |U| = 7$, we must have $|R| = 4$ and $|U| = 3$. Since $w|_U$ is a fixed-point-free bijection on a $3$-element set, $U = \{\winv(u), u, w(u)\}$ is a single $3$-cycle with $w(w(u)) = \winv(u)$.
+\end{proof}
+
+\subsection{Step 4: Three-Pair Surgeries (Moves 4A \& 4B) and Final Contradiction}
+
+For $z_1, z_2 \in R$, define the mutual top-$3$ cross-relation $\crossAdj(z_1, z_2)$ to mean $z_2 \notin \{z_1, \mu_1(z_1)\}$, $\rk_{z_1}(z_2) \le 3$, and $\rk_{z_2}(z_1) \le 3$. Define $\hasU(z)$ for $z \in R$ to mean $\exists s \in U$ with $\rk_z(s) \le 3$.
+
+\begin{lemma}[Three-Pair Surgeries: Invariant (I5), Move 4A, and Move 4B]\label{lem:move4}
+\begin{enumerate}[label=(\alph*),leftmargin=2.2em]
+  \item \emph{(Core $3$-pair localization)} Suppose $R = \{z_1, z_2, a, b\}$ consists of four distinct red agents, $u \in U$, $\rk_{z_1}(z_2) \le 3$, and $\rk_u(a) \le 3$. In the matching $\mu$ pairing $z_1 \leftrightarrow z_2$, $u \leftrightarrow a$, $w(u) \leftrightarrow b$, and leaving $\winv(u)$ single, every $3$-blocking pair $(i, j)$ satisfies $i, j \in \{z_2, a, b\}$.
+  \item \emph{(Invariant \textup{(I5)})} If $z_1 \in R$ satisfies $\hasU(z_1)$, then $\neg\crossAdj(z_1, z_2)$ for all $z_2 \in R$.
+  \item \emph{(Move 4A)} If $u \in U$, $\crossAdj(z_1, z_2)$, and $\mu_1(z_1) \in A(u)$, then $\rk_{\mu_1(z_1)}(\mu_1(z_2)) + 3 \le \rk_{\mu_1(z_1)}(u)$.
+  \item \emph{(Move 4B)} If $u \in U$, $z_1, z_2 \in R$ with $z_2 \notin \{z_1, \mu_1(z_1)\}$, $\rk_{z_1}(z_2) \le 3$, $\mu_1(z_1) \in A(u)$, and $\rk_{\mu_1(z_2)}(w(u)) \le 3$, then $\crossAdj(z_2, \mu_1(z_1))$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Since $\rk_{z_1}(z_2) \le 3$ and $\rk_u(a) \le 3$, neither $z_1$ nor $u$ can $3$-block $\mu$. All four agents in $\{w(u), z_2, a, b\}$ are matched ($\rk \le 6$). Thus $\winv(u)$ cannot $3$-block with $y \in \{w(u), z_2, a, b\}$ (as $\rk_y(\winv(u)) \le 3$ and $\rk_{\winv(u)}(y) \ne 4$---since $w(\winv(u)) = u \notin \{w(u), z_2, a, b\}$---would force $\rk_{\winv(u)}(y) \le 3$, violating~(P2) or Lemma~\ref{lem:move2}(b)). Likewise $w(u)$ cannot $3$-block with $\winv(u)$ (forcing $w(u) = u$), nor with $z_2$ or $a$ (violating Lemma~\ref{lem:move2}(b)), nor with $b = \mu(w(u))$. Hence $i, j \in \{z_2, a, b\}$.
+
+Now let $z_1, z_2 \in R$ with $z_2 \notin \{z_1, \mu_1(z_1)\}$, so $R = \{z_1, z_2, a, b\}$ with $a := \mu_1(z_1)$ and $b := \mu_1(z_2)$.
+\begin{itemize}[leftmargin=2em]
+  \item For~(b), suppose $\rk_{z_1}(s) \le 3$ ($s \in U$) and $\crossAdj(z_1, z_2)$. By Lemma~\ref{lem:move3}(a), $\rk_a(s) = 4$ and $a \in A(s)$; by Lemma~\ref{lem:move2}(c), $\rk_a(z_1) + 3 \le \rk_a(s) = 4$, so $\rk_a(z_1) = 1$. Apply~(a) with $u = s$: in $\mu$, $z_2$ cannot $3$-block ($\rk_{z_2}(z_1) \le 3$), and $a$ has $\rk_a(\mu(a)) = \rk_a(s) = 4$, so $a$ could only $3$-block with its rank-$1$ choice $z_1 \notin \{z_2, a, b\}$! No pair in $\{z_2, a, b\}$ remains, contradiction.
+  \item For~(c), apply~(a): since $\rk_{z_2}(z_1) \le 3$, $z_2$ cannot $3$-block $\mu$, so $\{a, b\}$ must $3$-block $\mu$, giving $\rk_a(b) + 3 \le \rk_a(\mu(a)) = \rk_a(u)$.
+  \item For~(d), apply~(a): since $\rk_b(w(u)) \le 3$, $b$ cannot $3$-block $\mu$, so $\{z_2, a\}$ must $3$-block $\mu$. Because $\rk_{z_2}(z_1) \le 6$ and $\rk_a(u) \le 6$, both $\rk_{z_2}(a) \le 3$ and $\rk_a(z_2) \le 3$, i.e., $\crossAdj(z_2, a)$. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{theorem}[Universal $3$-Stability at $N = 7$]\label{thm:seven-upper}
+Every complete preference profile on $7$ agents admits a $3$-stable matching. Consequently, $K(7) = 3 < 4 = \lceil 7/2 \rceil$, and it is false that $K(N) = \lceil N/2 \rceil$ holds for all $N \ge 3$.
+\end{theorem}
+
+\begin{proof}
+Continuing in our counterexample context ($|R| = 4$, $|U| = 3$), we first record two degree-pigeonhole facts on $V$ ($|V| = 7$, $|T_3(z)| = 3$):
+\begin{enumerate}[label=(D\arabic*),leftmargin=2.4em]
+  \item If $z \in R$ satisfies $\neg\hasU(z)$, then $T_3(z) \cap (U \cup \{z\}) = \emptyset$, so $T_3(z) = R \setminus \{z\}$: that is, $\rk_z(w') \le 3$ for \emph{every} $w' \in R \setminus \{z\}$.
+  \item If $z \in R$ satisfies $\hasU(z)$, then by Lemma~\ref{lem:move3}(a) $z$ ranks \emph{at most one} $s \in U$ at $\le 3$ (the other two elements of $U$ have rank $\ge 4$), so $z$ cannot also assign rank $\ge 4$ to two distinct red agents $w_1, w_2 \in R \setminus \{z\}$ (otherwise $5$ agents have rank $\ge 4$ on $z$'s list, contradicting $|T_3(z)| = 3$). Thus $z$ assigns rank $\ge 4$ to \emph{at most one} agent in $R \setminus \{z\}$.
+\end{enumerate}
+
+\noindent\textbf{Claim A: Every $z \in R$ satisfies $\hasU(z)$.}
+First, suppose $\neg\hasU(z)$ held for \emph{all} $z \in R$. Take any $y \in R$, set $x := \mu_1(y)$, and let $\{w_1, w_2\} := R \setminus \{x, y\}$ ($w_2 = \mu_1(w_1)$). By~(D1), $\crossAdj(x, w_1)$ and $\crossAdj(x, w_2)$ both hold. For any $u \in U$ with $y \in A(u)$, Lemma~\ref{lem:move2}(c) and Lemma~\ref{lem:move4}(c) yield
+\[
+  \rk_y(x) + 3 \le \rk_y(u),
+  \qquad
+  \rk_y(w_2) + 3 \le \rk_y(u),
+  \qquad
+  \rk_y(w_1) + 3 \le \rk_y(u).
+\]
+Since $x, w_1, w_2$ are three distinct agents, $\max\{\rk_y(x), \rk_y(w_1), \rk_y(w_2)\} \ge 3$, forcing $6 \le \rk_y(u) \le 6$, so $\rk_y(u) = 6$. By injectivity of $\rk_y$, each $y \in R$ belongs to $A(u)$ for \emph{at most one} $u \in U$, contradicting $\sum_{u \in U} |A(u)| = 3 \times 2 = 6 > 4 = |R|$!
+
+Hence there exists $z_{\mathrm{has}} \in R$ with $\hasU(z_{\mathrm{has}})$. Notice next that no $\mu_1$-matched pair $\{p_1, q_1\} \subseteq R$ can have \emph{both} $\neg\hasU(p_1)$ and $\neg\hasU(q_1)$: otherwise any $w_h \in R \setminus \{p_1, q_1\}$ with $\hasU(w_h)$ has $\rk_{p_1}(w_h) \le 3$ and $\rk_{q_1}(w_h) \le 3$ by~(D1), so Lemma~\ref{lem:move4}(b) forces $\rk_{w_h}(p_1) \ge 4$ and $\rk_{w_h}(q_1) \ge 4$, violating~(D2) for $w_h$! Now suppose for contradiction that some $p_1 \in R$ satisfies $\neg\hasU(p_1)$, and write $R = \{p_1, q_1, p_2, q_2\}$ with $q_1 = \mu_1(p_1)$ and $q_2 = \mu_1(p_2)$. Then $\hasU(q_1)$ must hold, and at least one of $\hasU(p_2), \hasU(q_2)$ holds.
+\begin{itemize}[leftmargin=2em]
+  \item If both $\hasU(p_2)$ and $\hasU(q_2)$ hold: since $\neg\hasU(p_1)$ gives $\rk_{p_1}(p_2) \le 3$ and $\rk_{p_1}(q_2) \le 3$, Lemma~\ref{lem:move4}(b) gives $\rk_{p_2}(p_1) \ge 4$ and $\rk_{q_2}(p_1) \ge 4$. Then~(D2) for $p_2$ and $q_2$ forces $\rk_{p_2}(q_1) \le 3$ and $\rk_{q_2}(q_1) \le 3$; Lemma~\ref{lem:move4}(b) for $q_1$ then forces $\rk_{q_1}(p_2) \ge 4$ and $\rk_{q_1}(q_2) \ge 4$, violating~(D2) for $q_1$!
+  \item If $\hasU(p_2)$ and $\neg\hasU(q_2)$ (the case $\neg\hasU(p_2) \wedge \hasU(q_2)$ is identical): Lemma~\ref{lem:move4}(b) gives $\rk_{p_2}(p_1) \ge 4$ (from $\neg\hasU(p_1)$) and $\rk_{q_1}(q_2) \ge 4$ (from $\neg\hasU(q_2)$). Then~(D2) gives $\rk_{p_2}(q_1) \le 3$ and $\rk_{q_1}(p_2) \le 3$, i.e., $\crossAdj(q_1, p_2)$, contradicting Lemma~\ref{lem:move4}(b)!
+\end{itemize}
+This proves Claim~A.
+
+\smallskip
+\noindent\textbf{Claim B: Final Cascade Contradiction.}
+By Claim~A and Lemma~\ref{lem:move4}(b), $\neg\crossAdj(z_1, z_2)$ for \emph{all} $z_1, z_2 \in R$. Moreover, for every $z \in R$, Claim~A and Lemma~\ref{lem:move3}(a) imply $w(\mu_1(z)) \in U$, $\rk_z(w(\mu_1(z))) \le 3$, and $\mu_1(z) \in A(w(\mu_1(z)))$. For any $y \in R$ and $u \in U$ with $y \in A(u)$, applying Lemma~\ref{lem:move2}(c) to $x := \mu_1(y)$ and $q := w(u) \in U \setminus \{\winv(u), u\}$ gives $\rk_x(w(u)) \ge \rk_x(y) + 3 \ge 4 > \rk_x(w(y))$, so $w(u) \ne w(y)$, whence $u \ne \winv(w(y))$ and therefore $u \in \{w(y), w(w(y))\}$.
+
+Since $\sum_{u \in U} |A(u)| = 6 > 4 = |R|$ and every $y \in R$ lies in $A(w(y))$, by pigeonhole some $y_* \in R$ belongs to \emph{both} $A(u_*)$ and $A(w(u_*))$, where $u_* := w(y_*) \in U$. Let $x_* := \mu_1(y_*)$. By~(D2), $x_*$ ranks at least one of the two non-mate red agents at $\le 3$; call it $p_2 \in R \setminus \{x_*, y_*\}$ ($\rk_{x_*}(p_2) \le 3$) and let $q_2 := \mu_1(p_2)$, so $R = \{x_*, y_*, p_2, q_2\}$. Notice $\rk_{q_2}(w(p_2)) \le 3$. Where in $U = \{\winv(u_*), u_*, w(u_*)\}$ can $w(p_2)$ lie?
+\begin{itemize}[leftmargin=2em]
+  \item If $w(p_2) = w(u_*)$, applying Move~4B (Lemma~\ref{lem:move4}(d)) to $(z_1, z_2, u) = (x_*, p_2, u_*)$ (using $y_* \in A(u_*)$ and $\rk_{q_2}(w(u_*)) \le 3$) yields $\crossAdj(p_2, y_*)$, impossible!
+  \item If $w(p_2) = \winv(u_*) = w(w(u_*))$, applying Move~4B to $(x_*, p_2, w(u_*))$ (using $y_* \in A(w(u_*))$ and $\rk_{q_2}(w(w(u_*))) \le 3$) again yields $\crossAdj(p_2, y_*)$, impossible!
+\end{itemize}
+Hence $w(p_2) = u_*$. Next, by~(D2) applied to $p_2$, $p_2$ ranks at least one of $\{x_*, y_*\}$ at $\le 3$; since $\rk_{x_*}(p_2) \le 3$ and $\neg\crossAdj(x_*, p_2)$, we must have $\rk_{p_2}(y_*) \le 3$. Finally, inspect $A(\winv(u_*)) \subseteq R = \{x_*, y_*, p_2, q_2\}$:
+\begin{itemize}[leftmargin=2em]
+  \item $y_* \notin A(\winv(u_*))$ because $y_* \in A(u) \implies u \in \{w(y_*), w(w(y_*))\} = \{u_*, w(u_*)\}$;
+  \item $p_2 \notin A(\winv(u_*))$ because $w(p_2) = u_*$, so $p_2 \in A(u) \implies u \in \{u_*, w(u_*)\}$;
+  \item $q_2 \notin A(\winv(u_*))$ because if $q_2 \in A(\winv(u_*))$, then applying Move~4B with $z_1 = p_2$, $z_2 = y_*$, and $u = \winv(u_*)$ (using $\rk_{p_2}(y_*) \le 3$, $q_2 = \mu_1(p_2) \in A(u)$, and $\rk_{x_*}(w(u)) = \rk_{x_*}(u_*) \le 3$) yields $\crossAdj(y_*, q_2)$, impossible!
+\end{itemize}
+Thus $A(\winv(u_*)) \subseteq \{x_*\}$ has cardinality at most $1$, contradicting $|A(\winv(u_*))| = 2$ (Lemma~\ref{lem:move1}(c))!
+
+Therefore every $7$-agent profile admits a $3$-stable matching, so $K(7) \le 3$. Combined with $K(7) \ge 3$ (Theorem~\ref{thm:circ-lower} at $k = 2$), $K(7) = 3 < 4 = \lceil 7/2 \rceil$.
+\end{proof}
+
+%======================================================================
+\section{Separation of Existence vs.\ Convergence, and Cycle Topologies}\label{sec:dynamics}
+
+\subsection{Static Existence vs.\ Dynamic Convergence}
+
+Fanelli and Moscardelli~\cite[Theorems~1--2]{FanelliMoscardelli2025} proved that on $K_N$, the universal threshold for $k$-convergence (absence of cyclic $k$-dynamics) equals $\lceil N/2 \rceil$. For $1 \le N \le 6$, this coincides with $K(N) = \lceil N/2 \rceil$. At $N = 7$, however, Theorem~\ref{thm:seven-upper} reveals a strict separation! To keep our formalization self-contained, we formalize an explicit $3$-periodic blocking cycle for all $N \ge 5$.
+
+\begin{theorem}[Periodic $\lfloor (N-1)/2 \rfloor$-Blocking Dynamics]\label{thm:cyclic-dyn}
+For every integer $N \ge 5$ and $k := \lfloor (N - 1)/2 \rfloor$, there exist a complete preference profile $p_{\mathrm{dyn}}$ on $N$ agents and three distinct matchings $m_0, m_1, m_2$ forming a periodic $k$-blocking cycle $m_0 \xrightarrow{k} m_1 \xrightarrow{k} m_2 \xrightarrow{k} m_0$.
+\end{theorem}
+
+\begin{proof}
+Set $k := \lfloor (N - 1)/2 \rfloor \ge 2$. Let agents $\{0, 1, 2\}$ form an active cyclic triple in which each $i \in \{0, 1, 2\}$ assigns rank $1$ to $(i + 1) \bmod 3$, rank $k + 1$ to $(i + 2) \bmod 3$, rank $N$ to $i$, and fills the remaining $N - 3$ slots $\{2, \dots, k\} \cup \{k + 2, \dots, N - 1\}$ with the spectators $\{3, \dots, N - 1\}$ in increasing order; let spectators rank $[N] \setminus \{i\}$ in increasing order (\nolinkurl{dynamicCycleProfile}). Define $m_0 := (\mu_{\emptyset})_{\{0,1\}}$, $m_1 := (m_0)_{\{1,2\}}$, and $m_2 := (m_1)_{\{2,0\}}$, which match $\{0, 1\}$, $\{1, 2\}$, and $\{2, 0\}$ respectively while leaving all other agents single; note $(m_2)_{\{0,1\}} = m_0$. At $m_0$, agent $1$ holds partner $0$ of rank $k + 1$ and ranks $2$ at $1$ ($1 + k \le k + 1$), while single agent $2$ holds self-rank $N$ and ranks $1$ at $k + 1 \le N - k$ (since $2k + 1 \le N$). Thus $\{1, 2\}$ $k$-blocks $m_0$ and moves to $m_1$; by cyclic symmetry, $m_0 \xrightarrow{k} m_1 \xrightarrow{k} m_2 \xrightarrow{k} m_0$.
+\end{proof}
+
+\begin{corollary}[Separation at $(N, k) = (7, 3)$]\label{cor:sep-seven}
+At $(N, k) = (7, 3)$, every complete profile on $7$ agents admits a static $3$-stable matching ($K(7) = 3$), whereas $3$-blocking dynamics admits periodic cycles (so the universal convergence threshold on $7$ agents is $K_{\mathrm{conv}}(7) = 4 > K(7)$).
+\end{corollary}
+
+\begin{remark}[Unreachability of $3$-Stable Matchings Under Fair Dynamics]\label{rem:fair-trap}
+In Theorem~\ref{thm:cyclic-dyn} (formalized in \nolinkurl{exists_cyclic_kDynamics}), spectators $3, \dots, N-1$ remain single along $m_0 \to m_1 \to m_2 \to m_0$, which suffices to refute general $k$-convergence (\cite[Section~2]{FanelliMoscardelli2025}). Combining our Theorem~\ref{thm:seven-upper} with Fanelli and Moscardelli's Theorem~2 construction~\cite[p.~3585]{FanelliMoscardelli2025} at $N = 7, k = 3$ (which pairs the $4$ spectators into two mutual rank-$1$ pairs so that $\{1, 2\}$, $\{2, 0\}$, and $\{0, 1\}$ are the \emph{unique} $3$-blocking pairs at $m_0, m_1, m_2$) yields an even sharper market-design phenomenon: on that $7$-agent profile, the set of $3$-stable matchings is \emph{nonempty} (Theorem~\ref{thm:seven-upper}), yet starting from $m_0$ \emph{every} decentralized $3$-blocking trajectory---even under randomized or fair scheduling---is permanently trapped in $\{m_0, m_1, m_2\}$ and can never reach a $3$-stable matching! For $N \ge 8$, $K_{\mathrm{conv}}(N) = \lceil N/2 \rceil$, so $K(N) < K_{\mathrm{conv}}(N)$ holds at size $N$ if and only if $K(N) = \lceil N/2 \rceil - 1$.
+\end{remark}
+
+\subsection{Exact Universal Threshold on Cycle Acceptability Graphs}
+
+Addressing Question~2 of~\cite[Section~5]{FanelliMoscardelli2025} on non-complete topologies, consider the undirected cycle graph $C_n$ ($n \ge 3$) on $[n]$, where $\{i, j\} \in E(C_n)$ iff $j \equiv i \pm 1 \pmod n$. Even cycles $C_{2m}$ ($m \ge 2$) are bipartite, so Gale--Shapley guarantees a $1$-stable matching for every strict neighbor ranking ($K(C_{2m}) = 1$, although $1$-convergence already fails on $C_4$~\cite[Figure~1]{FanelliMoscardelli2025}). For odd cycles $C_{2m+1}$, we prove that the universal threshold is identically $2$, independent of cycle length!
+
+\begin{theorem}[Universal Threshold on Odd Cycles]\label{thm:odd-cycle}
+For every integer $m \ge 1$, the odd cycle $C_{2m+1}$ satisfies $K(C_{2m+1}) = 2$:
+\begin{enumerate}[label=(\alph*),leftmargin=2.2em]
+  \item \emph{(Upper bound, on any $C_n$, $n \ge 3$)} For any function $\rk : [n] \times [n] \to \mathbb{N}$ satisfying $1 \le \rk_i(j)$ on edges of $C_n$ and $\rk_i(i) \le 3$ for all $i$, $(C_n, \rk)$ admits a $2$-stable matching.
+  \item \emph{(Lower bound on $C_{2m+1}$)} Under the strict cyclic neighbor profile $\rk_i^{\mathrm{cyc}}$ on $C_{2m+1}$ assigning rank $1$ to $(i + 1) \bmod (2m+1)$, rank $2$ to $(i - 1) \bmod (2m+1)$, and rank $3 = \delta_i + 1$ to $i$, no matching on $C_{2m+1}$ is $1$-stable.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(a) follows immediately from Theorem~\ref{thm:deg-upper} with $k = 2$, since $\rk_i(i) \le 3 \le 2 \cdot 2$ (requiring not even injectivity of neighbor ranks). For~(b), let $\mu$ be any acceptable matching on $C_{2m+1}$ ($n := 2m + 1$). Because $\mathrm{matchedCard}(\mu)$ is even and $n$ is odd, at least one vertex $s \in [n]$ is single ($\mu(s) = s$, $\rk_s^{\mathrm{cyc}}(s) = 3$). Let $p := (s + n - 1) \bmod n$ be its predecessor on $C_n$, so $\{p, s\} \in E(C_n)$, $\rk_p^{\mathrm{cyc}}(s) = 1$, and $\rk_s^{\mathrm{cyc}}(p) = 2$. Since $s$ is single and $\mu$ is acceptable in $C_n$, $\mu(p)$ is either $p$ ($\rk_p^{\mathrm{cyc}}(p) = 3$) or $(p + n - 1) \bmod n$ ($\rk_p^{\mathrm{cyc}}(\mu(p)) = 2$). In both cases $\rk_p^{\mathrm{cyc}}(\mu(p)) \ge 2 = 1 + 1 = \rk_p^{\mathrm{cyc}}(s) + 1$, while $\rk_s^{\mathrm{cyc}}(p) + 1 = 3 = \rk_s^{\mathrm{cyc}}(\mu(s))$. Thus $(p, s)$ $1$-blocks $\mu$.
+\end{proof}
+
+%======================================================================
+\section{Lean 4 Formalization and Residual Open Problems}\label{sec:lean-open}
+
+\subsection{Architecture of the Lean 4 Formalization}
+
+To guarantee absolute mathematical certainty---particularly for the case-rich surgical proof of Theorem~\ref{thm:seven-upper} and the modular index arithmetic of Theorem~\ref{thm:circ-lower}---we formalized all definitions, lemmas, and main theorems in Lean~4 (\texttt{v4.34.0-rc2}) atop Mathlib~\cite{MouraUllrich2021,Mathlib2020}. Table~\ref{tab:lean-map} summarizes the exact correspondence between the results of this paper and the machine-checked declarations across our six modules (${\sim}3{,}640$ lines total).
+
+\begin{table}[t]
+\centering
+\caption{Correspondence between paper theorems and Lean~4 declarations in \texttt{StableRoommatesThreshold}.}
+\label{tab:lean-map}
+\scriptsize
+\renewcommand{\arraystretch}{1.20}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Result} & \textbf{Lean~4 Declaration (\texttt{namespace Roommates})} & \textbf{Module} \\
+\midrule
+Defs.~\ref{def:matching}--\ref{def:threshold} & \nolinkurl{Matching}, \nolinkurl{IsKStable}, \nolinkurl{CompleteProfile}, \nolinkurl{stabilityThreshold} & \nolinkurl{Basic.lean} \\
+Theorem~\ref{thm:mono} & \nolinkurl{stabilityThreshold_mono} & \nolinkurl{Monotonicity.lean} \\
+Theorem~\ref{thm:deg-upper} & \nolinkurl{exists_isKStable_of_self_rank_le} & \nolinkurl{Monotonicity.lean} \\
+Corollary~\ref{cor:ceil-half} & \nolinkurl{stabilityThreshold_le_ceil_half} & \nolinkurl{Monotonicity.lean} \\
+Proposition~\ref{prop:small-markets} & \nolinkurl{stabilityThreshold_exact_le_seven} ($N \le 6$ clauses) & \nolinkurl{Monotonicity.lean} \\
+Theorem~\ref{thm:circ-lower} & \nolinkurl{not_isKStable_circulantTournamentProfile} & \nolinkurl{CirculantLowerBound.lean} \\
+Theorem~\ref{thm:sandwich} & \nolinkurl{stabilityThreshold_sandwich_of_seven_le} & \nolinkurl{MainTheorem.lean} \\
+Theorem~\ref{thm:seven-upper} & \nolinkurl{exists_threeStable_seven}, \nolinkurl{stabilityThreshold_seven} & \nolinkurl{UpperBoundSeven.lean} \\
+Theorem~\ref{thm:seven-upper} (cor.) & \nolinkurl{not_forall_three_le_stabilityThreshold_eq_ceil_half} & \nolinkurl{MainTheorem.lean} \\
+Theorem~\ref{thm:cyclic-dyn} & \nolinkurl{exists_cyclic_kDynamics} & \nolinkurl{DynamicsAndTopology.lean} \\
+Corollary~\ref{cor:sep-seven} & \nolinkurl{separation_existence_vs_convergence_seven} & \nolinkurl{MainTheorem.lean} \\
+Theorem~\ref{thm:odd-cycle} & \nolinkurl{oddCycle_not_oneStable}, \nolinkurl{oddCycle_universal_threshold_two} & \nolinkurl{MainTheorem.lean} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two formalization design choices merit brief mention:
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+  \item \emph{Verbatim compatibility with \texttt{formal-conjectures}}: Every foundational definition in module \texttt{Basic.lean} (\texttt{Matching}, \texttt{emptyMatching}, \texttt{IsAcceptable}, \texttt{IsBlockingPair}, \texttt{IsStable}, \texttt{IsKBlockingPair}, \texttt{IsKStable}, \texttt{CompleteProfile}, \texttt{CompleteProfile.}\allowbreak\texttt{partnerRank}, and \texttt{stabilityThreshold}) matches the upstream module \texttt{Roommates.lean} in~\cite{FormalConjectures2026} character-for-character, ensuring zero semantic translation gap.
+  \item \emph{Symbolic-dimension encapsulation at $N = 7$}: Reasoning directly over concrete \texttt{Finset (Fin 7)} expressions causes Lean's weak-head normal form (\texttt{whnf}) reducer to unfold universal filters into $2^7$-branch decision trees, triggering heartbeat timeouts. Encapsulating the counterexample state inside a parametric structure \texttt{SevenCounterexampleCtx (n : Nat)} carrying a propositional equality \texttt{hn : n = 7} (passed as an arithmetic hypothesis to \texttt{omega} without substituting \texttt{n}) completely suppresses \texttt{Fin 7} enumeration and compiles the entire $1{,}945$-line \texttt{UpperBoundSeven.lean} module in ${\sim}12$ seconds.
+\end{enumerate}
+
+Running \texttt{lake env lean StableRoommatesThreshold/AxiomAudit.lean} verifies via \texttt{\#print axioms} that all thirteen exported theorems in \nolinkurl{AxiomAudit.lean} depend exclusively on Lean's three standard foundational axioms \texttt{[propext, Classical.choice, Quot.sound]}, with zero \nolinkurl{sorryAx}, zero custom axioms, and zero \nolinkurl{Lean.ofReduceBool} (\nolinkurl{native_decide}).
+
+\subsection{The Residual Binary Gap for $N \ge 8$}
+
+We conclude by clarifying the exact status of $K(N)$ for $N \ge 8$ and its relationship to the eventual conjecture \nolinkurl{FanelliMoscardelli.stability_threshold_tight} in~\cite{FormalConjectures2026}, namely whether $\exists N_0 \ge 3$ such that $\forall N \ge N_0$, $K(N) = \lfloor (N+1)/2 \rfloor$.
+
+Theorem~\ref{thm:seven-upper} disproves universal $\lceil N/2 \rceil$ tightness at $N = 7$ ($K(7) = 3 < 4$), showing that any putative $N_0$ in the eventual formulation must satisfy $N_0 \ge 8$. By itself, $K(7) = 3$ does not logically refute the eventual $\exists N_0$ quantifier; rather, Theorem~\ref{thm:sandwich} pins $K(N)$ for every $N \ge 8$ to the two-element set $\{\lfloor (N-1)/2 \rfloor, \lfloor (N+1)/2 \rfloor\} = \{\lceil N/2 \rceil - 1, \lceil N/2 \rceil\}$ (and note that by Theorem~\ref{thm:mono}, for each $k \ge 3$, $K(2k+1) \le K(2k+2)$ within $\{k, k+1\}$).
+
+To probe which of the two values holds for $N \ge 8$ (\emph{not} formalized in Lean), we conducted extensive heuristic searches using simulated annealing and exact mixed-integer linear programming (MILP) stability checks on structured tournament-and-party ans\"atze across $8 \le N \le 15$. Across millions of adversarial trials, we found \emph{zero} profiles on $N = 2k + 2$ ($8 \le N \le 14$) or $N = 2k + 1$ ($9 \le N \le 15$) lacking a $k$-stable matching. At the same time, for $k \ge 6$ ($N \ge 13$), the degree-pigeonhole bound~(D2) of Section~\ref{sec:seven} no longer suffices on its own because a red agent can assign rank $> k$ to $k - 3$ red non-mates, allowing up to $(2k - 2 - a)(k - 3) = \Theta(k^2)$ missing cross-edges inside $R$. Based on our Theorem~\ref{thm:seven-upper} and computational evidence up to $N = 15$, we posit that the phase transition discovered at $N = 7$ persists permanently:
+
+\begin{conjecture}[Sharp Threshold for $N \ge 7$]\label{conj:sharp}
+For every integer $N \ge 7$, $K(N) = \lfloor (N - 1)/2 \rfloor = \lceil N/2 \rceil - 1$. Equivalently, the eventual tightness statement $\exists N_0 \ge 3,\; \forall N \ge N_0,\; K(N) = \lceil N/2 \rceil$ is false.
+\end{conjecture}
+
+\ifdefined\ANONYMOUS
+\else
+\section*{Declarations}
+
+\subsection*{Acknowledgements}
+The author used \texttt{Antigravity v2.35.2} powered by \texttt{Gemini 4 Carbon (High)} (Google DeepMind) to assist with mathematical exploration, proof structuring, Lean~4 formalization, and manuscript drafting. All mathematical arguments, formal Lean~4 proofs, computational experiments, and bibliographic citations were independently verified by the author, who takes full responsibility for the accuracy and integrity of the work.
+
+\subsection*{Data and Code Availability}
+The complete Lean~4 source code, build configuration, and axiom audit log are openly available at \url{https://github.com/yingchen066/stable-roommates-threshold-lean} and archived permanently on Zenodo.
+
+\subsection*{Competing Interests}
+The author declares no competing financial or non-financial interests, and received no external funding for this research.
+\fi
+
+\begin{thebibliography}{99}
+
+\bibitem{AbrahamBiroManlove2005}
+D.~J. Abraham, P.~Bir\'o, and D.~F. Manlove,
+\emph{``Almost stable'' roommates matches},
+in Algorithms and Computation (ISAAC 2005), Lecture Notes in Comput.\ Sci., vol.~3827, Springer, Berlin, 2005, pp.~748--757.
+
+\bibitem{AnshelevichDasNaamad2013}
+E.~Anshelevich, S.~Das, and Y.~Naamad,
+\emph{Anarchy, stability, and utopia: Creating better matchings},
+Auton.\ Agents Multi-Agent Syst.\ \textbf{26} (2013), no.~1, 120--140.
+
+\bibitem{BiroManloveMcDermid2012}
+P.~Bir\'o, D.~F. Manlove, and E.~J. McDermid,
+\emph{``Almost stable'' matchings in the Roommates problem with bounded length preference lists},
+Theoret.\ Comput.\ Sci.\ \textbf{432} (2012), 10--20.
+
+\bibitem{ChenSkowronSorge2021}
+J.~Chen, P.~Skowron, and M.~Sorge,
+\emph{Matchings under preferences: Strength of stability and trade-offs},
+ACM Trans.\ Econ.\ Comput.\ \textbf{9} (2021), no.~4, Art.~20, 1--55.
+
+\bibitem{FanelliMoscardelli2025}
+A.~Fanelli and L.~Moscardelli,
+\emph{Approximately stable matching},
+in Proc.\ 28th European Conference on Artificial Intelligence (ECAI 2025), Frontiers in Artificial Intelligence and Applications, vol.~413, IOS Press, 2025, pp.~3583--3590, \url{https://doi.org/10.3233/FAIA251234}.
+
+\bibitem{FormalConjectures2026}
+Google DeepMind,
+\emph{Formal Conjectures: \texttt{Roommates.lean} and \texttt{ApproximatelyStableMatching.lean}},
+GitHub repository, 2026, \url{https://github.com/google-deepmind/formal-conjectures}.
+
+\bibitem{GaleShapley1962}
+D.~Gale and L.~S. Shapley,
+\emph{College admissions and the stability of marriage},
+Amer.\ Math.\ Monthly \textbf{69} (1962), no.~1, 9--15.
+
+\bibitem{Irving1985}
+R.~W. Irving,
+\emph{An efficient algorithm for the ``stable roommates'' problem},
+J.~Algorithms \textbf{6} (1985), no.~4, 577--595.
+
+\bibitem{Manlove2013}
+D.~F. Manlove,
+\emph{Algorithmics of Matching Under Preferences},
+Series on Theoretical Computer Science, vol.~2, World Scientific, Singapore, 2013.
+
+\bibitem{Mathlib2020}
+The mathlib Community,
+\emph{The Lean mathematical library},
+in Proc.\ 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020), ACM, 2020, pp.~367--381.
+
+\bibitem{MouraUllrich2021}
+L.~de~Moura and S.~Ullrich,
+\emph{The Lean 4 theorem prover and programming language},
+in Automated Deduction---CADE 28, Lecture Notes in Comput.\ Sci., vol.~12699, Springer, Cham, 2021, pp.~625--635.
+
+\bibitem{RothSotomayor1990}
+A.~E. Roth and M.~A.~O. Sotomayor,
+\emph{Two-Sided Matching: A Study in Game-Theoretic Modeling and Analysis},
+Econometric Society Monographs, vol.~18, Cambridge Univ.\ Press, Cambridge, 1990.
+
+\bibitem{RothVandeVate1990}
+A.~E. Roth and J.~H. Vande~Vate,
+\emph{Random paths to stability in two-sided matching},
+Econometrica \textbf{58} (1990), no.~6, 1475--1480.
+
+\bibitem{Tan1991}
+J.~J.~M. Tan,
+\emph{A necessary and sufficient condition for the existence of a complete stable matching},
+J.~Algorithms \textbf{12} (1991), no.~1, 154--178.
+
+\end{thebibliography}
+
+\end{document}

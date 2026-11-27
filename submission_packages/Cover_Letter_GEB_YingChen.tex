@@ -1,0 +1,50 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.86in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[colorlinks=true,urlcolor=blue!60!black]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.48em}
+\setlength{\emergencystretch}{1.8em}
+
+\begin{document}
+
+\textbf{Ying Chen}\\
+Independent Researcher, Wuhan, Hubei 430000, China\\
+Email: \href{mailto:yingchen066@gmail.com}{yingchen066@gmail.com} \quad|\quad ORCID: \url{https://orcid.org/0009-0006-1483-7524}
+
+\medskip
+\today
+
+\medskip
+Editorial Board\\
+\textit{Games and Economic Behavior}\\
+Elsevier
+
+\medskip
+\textbf{Re: Submission of original manuscript ``Phase Transition and Tight Asymptotic Bounds for Approximate Stable Roommates''}
+
+\medskip
+Dear Editors,
+
+Please consider our manuscript \textit{``Phase Transition and Tight Asymptotic Bounds for Approximate Stable Roommates''} for publication in \textit{Games and Economic Behavior}.
+
+In decentralized non-bipartite matching markets (Gale and Shapley, 1962; Irving, 1985; Tan, 1991), exact stable matchings need not exist. Recently, Fanelli and Moscardelli (ECAI 2025, \nolinkurl{doi:10.3233/FAIA251234}) introduced ordinal $k$-stability---requiring both deviating partners to improve their ranks by at least $k$ positions---and studied the universal complete-market threshold $K(N)$. They proved $K(N) \le \lceil N/2 \rceil$ and $K(N) = \Omega(\sqrt{N})$, verified $K(N) = \lceil N/2 \rceil$ for $1 \le N \le 6$, and posed as their central open problem whether the $\Omega(\sqrt{N})$ lower bound can be improved and whether $\lceil N/2 \rceil$ represents the true threshold for larger markets (also tracked in Google DeepMind's \texttt{formal-conjectures} benchmark).
+
+This paper resolves the asymptotic question completely and discovers an unexpected small-market phase transition:
+\begin{itemize}\setlength{\itemsep}{2pt}\setlength{\topsep}{2pt}
+  \item \textbf{Asymptotic resolution ($\Omega(\sqrt{N}) \to N/2 + O(1)$):} We prove universal monotonicity $K(m) \le K(n)$ ($m \le n$) and construct an explicit circulant-tournament-plus-three-cycle profile on $N = 2k+3$ agents ($k \ge 2$) admitting no $k$-stable matching, improving the $2k^2-k$ and $6k^2-4k$ bounds to $2k+3$ and $2k+4$ and proving $\lfloor (N-1)/2 \rfloor \le K(N) \le \lfloor (N+1)/2 \rfloor$ for all $N \ge 7$.
+  \item \textbf{Phase transition at $N=7$ and dynamics separation:} By a computer-free five-move surgical proof, we show that every $7$-agent profile admits a $3$-stable matching ($K(7) = 3 < 4 = \lceil 7/2 \rceil$), uncovering a plateau $K(5)=K(6)=K(7)=3$, disproving universal $\lceil N/2 \rceil$ tightness at the first unexplored size, and separating static $3$-stability existence from decentralized $3$-blocking convergence at $N=7$. We also prove $K(C_{2m+1}) = 2$ on all odd cycles.
+  \item \textbf{Machine-checked verification:} Every main theorem is formally verified in ${\sim}3{,}640$ lines of Lean~4 / Mathlib (\url{https://github.com/yingchen066/stable-roommates-threshold-lean}, Zenodo DOI \texttt{10.5281/zenodo.PENDING}) using standard axioms only, with zero unproven assumptions.
+\end{itemize}
+
+This manuscript is original, has not been published previously, and is not under consideration for publication elsewhere. Generative AI assistance (\texttt{Antigravity v2.35.2} powered by \texttt{Gemini 4 Carbon (High)}, Google DeepMind) is transparently disclosed in the Acknowledgements / Title Page in accordance with Elsevier's AI policy, and the author takes full responsibility for the work. Thank you very much for your time and consideration.
+
+\medskip
+Sincerely,\\[0.4em]
+\textbf{Ying Chen}
+
+\end{document}

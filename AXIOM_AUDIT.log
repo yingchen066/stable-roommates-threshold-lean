@@ -1,0 +1,15 @@
+'Roommates.stabilityThreshold_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roommates.exists_isKStable_of_self_rank_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roommates.stabilityThreshold_le_ceil_half' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roommates.not_isKStable_circulantTournamentProfile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roommates.stabilityThreshold_ge_of_seven_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roommates.exists_threeStable_seven' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roommates.stabilityThreshold_seven' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roommates.stabilityThreshold_exact_le_seven' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roommates.not_forall_three_le_stabilityThreshold_eq_ceil_half' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'Roommates.stabilityThreshold_sandwich_of_seven_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roommates.exists_cyclic_kDynamics' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roommates.separation_existence_vs_convergence_seven' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roommates.oddCycle_universal_threshold_two' depends on axioms: [propext, Classical.choice, Quot.sound]
