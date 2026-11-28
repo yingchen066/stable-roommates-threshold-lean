@@ -3,9 +3,13 @@ Copyright (c) 2026 Ying Chen. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Ying Chen
 -/
-import StableRoommatesThreshold.Basic
-import Mathlib.Data.Finset.Max
-import Mathlib.Data.Finset.Card
+module
+
+public import StableRoommatesThreshold.Basic
+public import Mathlib.Data.Finset.Max
+public import Mathlib.Data.Finset.Card
+
+@[expose] public section
 
 /-!
 # Monotonicity, General Degree Upper Bound, and Exact Small-Market Thresholds ($N \le 6$)
@@ -367,3 +371,5 @@ theorem stabilityThreshold_six : stabilityThreshold 6 = 3 := by
     exact h
 
 end Roommates
+
+end

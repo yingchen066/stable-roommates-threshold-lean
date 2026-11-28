@@ -1,0 +1,180 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Phase Transition, Exact Thresholds Through N = 10, and Tight Asymptotic Bounds for Approximate Stable Roommates"
+  description: >-
+    Complete Lean 4 + Mathlib formalization resolving open problems of Fanelli
+    and Moscardelli (ECAI 2025, doi:10.3233/FAIA251234) on universal
+    rank-improvement stability thresholds K(N) = stabilityThreshold(N) in the
+    Approximate Stable Roommates Problem. Without native_decide or brute-force
+    enumeration, we prove: (1) universal monotonicity K(m) <= K(n) for all
+    m <= n; (2) a general acceptability-graph degree bound guaranteeing
+    k-stable matchings whenever rank_i(i) <= 2k; (3) exact thresholds
+    K(0..10) = 1, 1, 1, 2, 2, 3, 3, 3, 3, 4, 4, establishing both the four-market
+    plateau K(5) = K(6) = K(7) = K(8) = 3 (including the first post-N=7 even
+    threshold K(8) = 3 < 4) and the next plateau K(9) = K(10) = 4 < 5;
+    (4) refutation of universal K(N) = ceil(N/2) tightness for N >= 3;
+    (5) the optimal sandwich floor((N - 1)/2) <= K(N) <= floor((N + 1)/2) for
+    all N >= 7 via explicit circulant-tournament-plus-three-cycle profiles on
+    2k + 3 agents; (6) strict separation at (N, k) = (7, 3) between universal
+    static 3-stable existence and periodic cycling of decentralized 3-blocking
+    dynamics; and (7) exact universal threshold K(C_{2m+1}) = 2 on all odd
+    cycles (m >= 1).
+  authors:
+    - name: "Ying Chen"
+      orcid: "0009-0006-1483-7524"
+      github: "yingchen066"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - name: "Ying Chen"
+      orcid: "0009-0006-1483-7524"
+      github: "yingchen066"
+
+classification:
+  arxiv: ["math.CO", "cs.GT"]
+  msc2020: ["91B68", "05C70", "91A12"]
+
+sources:
+  - title: "Phase Transition and Tight Asymptotic Bounds for Approximate Stable Roommates"
+    authors:
+      - "Ying Chen"
+    id: "https://doi.org/10.5281/zenodo.24593322"
+    type: "original-proof"
+    location: "Zenodo preprint doi:10.5281/zenodo.24593322 (November 2026) and extended Lean 4 development"
+    relationship: "other"
+    note: >-
+      Presents our structural surgical proofs of exact even and odd thresholds
+      through N = 10 (establishing K(8) = 3 and K(9) = K(10) = 4 via universal
+      pariah-pinned g-path obstructions and P_3 degree bounds), universal
+      monotonicity K(m) <= K(n), general graph degree upper bounds, odd-cycle
+      universal threshold K(C_{2m+1}) = 2, and strict separation between static
+      existence and cyclic k-blocking dynamics at (N, k) = (7, 3), together with
+      independent proofs of K(7) = 3 and the unit-width sandwich for N >= 7.
+  - title: "Approximately Stable Matching"
+    authors:
+      - "Angelo Fanelli"
+      - "Luca Moscardelli"
+    id: "https://doi.org/10.3233/FAIA251234"
+    type: "paper"
+    location: "Proceedings of ECAI 2025, Frontiers in Artificial Intelligence and Applications 413 (2025), 3582-3589"
+    relationship: "background"
+    note: >-
+      Introduces rank-improvement k-stability in the Roommates problem, proves
+      K(N) <= ceil(N/2) with equality for N <= 6 and K(N) = Omega(sqrt(N)), and
+      poses open problems in Section 5 on closing the asymptotic gap, testing
+      tightness of ceil(N/2), non-complete topologies, and blocking dynamics.
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjecturesForMathlib/Combinatorics/Roommates.lean"
+    relationship: "adapts"
+    note: >-
+      Core Roommates matching and k-stability definitions in Basic.lean match
+      FormalConjecturesForMathlib/Combinatorics/Roommates.lean verbatim.
+  - id: "PALOMAR-2026-11-27-000064"
+    relationship: "independent"
+    note: >-
+      Independent Palomar entry proving K(7) = 3 and the asymptotic sandwich;
+      our formalization was developed independently without inspecting prior
+      proof repositories and additionally proves exact even/odd thresholds
+      K(8) = 3 and K(9) = K(10) = 4, universal monotonicity, general graph
+      degree bounds, odd-cycle universal threshold 2, and dynamic 3-cycle
+      separation at (N, k) = (7, 3).
+  - id: "PALOMAR-2026-11-28-000033"
+    relationship: "independent"
+    note: >-
+      Parallel independent Palomar entry on N <= 7 thresholds; our formalization
+      independently extends exact thresholds through N = 10 (including K(8) = 3
+      and K(9) = K(10) = 4) and establishes monotonicity, odd-cycle topology
+      thresholds, and cyclic k-blocking dynamics.
+
+status:
+  scope: >-
+    Complete formalization without sorry, native_decide, or custom axioms of:
+    (1) universal monotonicity K(m) <= K(n) for all 0 <= m <= n;
+    (2) general finite graph degree upper bound when rank_i(i) <= 2k;
+    (3) exact thresholds K(0..10) = 1, 1, 1, 2, 2, 3, 3, 3, 3, 4, 4;
+    (4) refutation of forall N >= 3, K(N) = ceil(N/2);
+    (5) asymptotic sandwich floor((N - 1)/2) <= K(N) <= floor((N + 1)/2) for all N >= 7;
+    (6) strict separation of static 3-stability and periodic 3-blocking cycles at N = 7;
+    (7) exact universal threshold 2 on all odd cycles C_{2m+1} (m >= 1).
+    Exact parity resolution of K(N) in {floor((N - 1)/2), floor((N + 1)/2)} for
+    general N >= 11 remains open and is outside the scope of this formalization.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["gemini-4-carbon-high"]
+      framework: "Antigravity v2.35.2 + Lean 4.36.0 + Mathlib"
+      tool_setup: >-
+        AI-assisted mathematical decomposition, LP/SAT invariant validation for
+        surgical lemma design, and pure Lean 4 tactic formalization under author
+        direction, verified by Lean's kernel, Comparator, and NanoDa without
+        external solver certificates or native_decide.
+      cost:
+        wall_time: "multi-session formalization and extension to N <= 10"
+        spend_usd: "subscription-based"
+        hardware: "Apple Silicon macOS local workstation"
+      prompting_notes: "Symbolic-dimension context structures (SevenCounterexampleCtx and EvenCounterexampleCtx) with pariah-pinned g-path obstructions."
+  spend_usd: "subscription-based"
+  notes: >-
+    All definitions, surgical lemma chains, and headline theorems were reviewed
+    by the author and mechanically checked in Lean 4 without sorry or
+    Lean.ofReduceBool.
+
+fidelity:
+  divergences: "none known"
+
+review:
+  status: "author-verified"
+  reviewers:
+    - "Ying Chen"
+  notes: >-
+    Audited Challenge.lean directly against Fanelli and Moscardelli (ECAI 2025)
+    and FormalConjecturesForMathlib/Combinatorics/Roommates.lean using standard
+    Mathlib Equiv.Perm, SimpleGraph, Fin, and Nat.find, plus #print axioms audit
+    confirming zero sorryAx and zero Lean.ofReduceBool.
+
+alignment:
+  namespace: "RoommatesChallenge"
+  statements:
+    - source: "Universal monotonicity K(m) <= K(n) for all m <= n"
+      lean: "RoommatesChallenge.stabilityThreshold_mono"
+      module: "Challenge"
+      status: "proved"
+      note: "Proves monotonicity of stabilityThreshold across all market sizes."
+    - source: "Fanelli-Moscardelli Theorem 1 generalized to arbitrary finite acceptability graphs"
+      lean: "RoommatesChallenge.exists_isKStable_of_self_rank_le"
+      module: "Challenge"
+      status: "proved"
+      note: "Static maximal-matching proof that rank_i(i) <= 2k guarantees a k-stable matching."
+    - source: "Exact universal stability thresholds for 0 <= N <= 10 (including K(7) = K(8) = 3 and K(9) = K(10) = 4)"
+      lean: "RoommatesChallenge.stabilityThreshold_exact_le_ten"
+      module: "Challenge"
+      status: "proved"
+      note: "Establishes the full four-market plateau K(5..8) = 3 and next plateau K(9..10) = 4."
+    - source: "ECAI 2025 Section 5 Open Problem 1 (disproof of universal ceil(N/2) tightness)"
+      lean: "RoommatesChallenge.not_forall_three_le_stabilityThreshold_eq_ceil_half"
+      module: "Challenge"
+      status: "proved"
+      note: "Refutes forall N >= 3, stabilityThreshold N = ceil(N/2)."
+    - source: "ECAI 2025 Section 5 Open Problem 1 (closing the Omega(sqrt(N)) vs ceil(N/2) gap)"
+      lean: "RoommatesChallenge.stabilityThreshold_sandwich_of_seven_le"
+      module: "Challenge"
+      status: "proved"
+      note: "Pins stabilityThreshold N to [floor((N - 1)/2), floor((N + 1)/2)] for all N >= 7."
+    - source: "ECAI 2025 Section 5 (separation of static k-stability and dynamic k-blocking convergence)"
+      lean: "RoommatesChallenge.separation_existence_vs_convergence_seven"
+      module: "Challenge"
+      status: "proved"
+      note: "Proves universal 3-stable existence alongside a periodic 3-blocking 3-cycle on 7 agents."
+    - source: "ECAI 2025 Section 5 Open Problem 2 (exact universal threshold on odd cycles C_{2m+1})"
+      lean: "RoommatesChallenge.oddCycle_universal_threshold_two"
+      module: "Challenge"
+      status: "proved"
+      note: "Proves every neighbor ranking on C_{2m+1} admits a 2-stable matching while cyclic rankings admit no 1-stable matching."
+
+acknowledgements: "Built atop Mathlib4 by the mathlib Community; problem definitions follow Fanelli and Moscardelli (ECAI 2025) and Google DeepMind's formal-conjectures."

@@ -3,8 +3,13 @@ Copyright (c) 2026 Ying Chen. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Ying Chen
 -/
-import StableRoommatesThreshold.UpperBoundSeven
-import StableRoommatesThreshold.DynamicsAndTopology
+module
+
+public import StableRoommatesThreshold.UpperBoundSeven
+public import StableRoommatesThreshold.EvenSmallMarkets
+public import StableRoommatesThreshold.DynamicsAndTopology
+
+@[expose] public section
 
 /-!
 # Main Theorems on Approximate Stable Roommates Thresholds
@@ -15,12 +20,11 @@ Section 5, `doi:10.3233/FAIA251234`):
 
 1. **Universal Monotonicity (`stabilityThreshold_mono`)**:
    $\forall m \le n,\; \mathrm{stabilityThreshold}(m) \le \mathrm{stabilityThreshold}(n)$.
-2. **Exact Thresholds up to $N = 7$ and Disproof of Universal $\lceil N/2 \rceil$ Tightness
-   (`stabilityThreshold_exact_le_seven`, `not_forall_three_le_stabilityThreshold_eq_ceil_half`)**:
-   $K(0) = 1$, $K(1) = 1$, $K(2) = 1$, $K(3) = 2$, $K(4) = 2$, $K(5) = 3$, $K(6) = 3$, and
-   **$K(7) = 3 < 4 = \lceil 7/2 \rceil$**, refuting the conjecture that $K(N) = \lceil N/2 \rceil$
-   holds for all $N \ge 3$ at the very first market size beyond Fanelli and Moscardelli's $N \le 6$
-   exhaustive search.
+2. **Exact Thresholds up to $N = 10$ and Disproof of Universal $\lceil N/2 \rceil$ Tightness
+   (`stabilityThreshold_exact_le_ten`, `not_forall_three_le_stabilityThreshold_eq_ceil_half`)**:
+   $K(0..10) = 1, 1, 1, 2, 2, 3, 3, 3, 3, 4, 4$, establishing both the four-market plateau
+   $K(5) = K(6) = K(7) = K(8) = 3 < 4$ and $K(9) = K(10) = 4 < 5$, refuting universal
+   $K(N) = \lceil N/2 \rceil$ tightness for $N \ge 3$.
 3. **Optimal $\Theta(N)$ Asymptotic Sandwich Closing the $\Omega(\sqrt{N})$ Gap
    (`stabilityThreshold_sandwich_of_seven_le`)**:
    For every $N \ge 7$,
@@ -52,6 +56,26 @@ theorem stabilityThreshold_exact_le_seven :
   ⟨stabilityThreshold_zero, stabilityThreshold_one, stabilityThreshold_two,
    stabilityThreshold_three, stabilityThreshold_four, stabilityThreshold_five,
    stabilityThreshold_six, stabilityThreshold_seven⟩
+
+/-- Exact table of `stabilityThreshold N` for `0 ≤ N ≤ 10`, establishing the full `K(5)..K(8) = 3`
+four-market plateau (including the first post-$N = 7$ even threshold `K(8) = 3 < 4 = ⌈8/2⌉`) and
+the next plateau `K(9) = K(10) = 4 < 5 = ⌈9/2⌉ = ⌈10/2⌉`. -/
+theorem stabilityThreshold_exact_le_ten :
+    stabilityThreshold 0 = 1 ∧
+    stabilityThreshold 1 = 1 ∧
+    stabilityThreshold 2 = 1 ∧
+    stabilityThreshold 3 = 2 ∧
+    stabilityThreshold 4 = 2 ∧
+    stabilityThreshold 5 = 3 ∧
+    stabilityThreshold 6 = 3 ∧
+    stabilityThreshold 7 = 3 ∧
+    stabilityThreshold 8 = 3 ∧
+    stabilityThreshold 9 = 4 ∧
+    stabilityThreshold 10 = 4 :=
+  ⟨stabilityThreshold_zero, stabilityThreshold_one, stabilityThreshold_two,
+   stabilityThreshold_three, stabilityThreshold_four, stabilityThreshold_five,
+   stabilityThreshold_six, stabilityThreshold_seven, stabilityThreshold_eight,
+   stabilityThreshold_nine, stabilityThreshold_ten⟩
 
 /-- **Disproof of Universal $\lceil N/2 \rceil$ Tightness**:
 It is false that `stabilityThreshold N = (N + 1) / 2` holds for all `N ≥ 3`; the formula fails at
@@ -129,3 +153,5 @@ theorem oddCycle_universal_threshold_two {m : ℕ} (hm : 1 ≤ m) :
     simp [cyclicCycleRank]
 
 end Roommates
+
+end

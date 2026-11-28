@@ -1,0 +1,15 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "RoommatesChallenge.stabilityThreshold_mono",
+    "RoommatesChallenge.exists_isKStable_of_self_rank_le",
+    "RoommatesChallenge.stabilityThreshold_exact_le_ten",
+    "RoommatesChallenge.not_forall_three_le_stabilityThreshold_eq_ceil_half",
+    "RoommatesChallenge.stabilityThreshold_sandwich_of_seven_le",
+    "RoommatesChallenge.separation_existence_vs_convergence_seven",
+    "RoommatesChallenge.oddCycle_universal_threshold_two"
+  ],
+  "definition_names": [],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}

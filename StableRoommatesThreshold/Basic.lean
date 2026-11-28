@@ -11,10 +11,14 @@ verbatim the Apache-2.0 formalization in Google DeepMind's `formal-conjectures` 
 Conjectures Authors) to guarantee exact definitional compatibility with
 `FanelliMoscardelli.stability_threshold_tight`.
 -/
-import Mathlib.Combinatorics.SimpleGraph.Basic
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.Data.Fintype.Perm
-import Mathlib.Data.Nat.Find
+module
+
+public import Mathlib.Combinatorics.SimpleGraph.Basic
+public import Mathlib.Data.Fin.VecNotation
+public import Mathlib.Data.Fintype.Perm
+public import Mathlib.Data.Nat.Find
+
+@[expose] public section
 
 /-!
 # Roommates Matchings and Rank-Improvement Stability
@@ -296,3 +300,5 @@ theorem CompleteProfile.not_isStable_cyclicThree :
   decide
 
 end Roommates
+
+end
