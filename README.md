@@ -6,7 +6,7 @@
 
 **Author:** Ying Chen (Independent Researcher, Wuhan, China; ORCID: [0009-0006-1483-7524](https://orcid.org/0009-0006-1483-7524))
 
-This repository contains the complete, `sorry`-free **Lean 4 / Mathlib** formalization (~8,600 lines) and companion manuscript resolving open problems on universal rank-improvement stability thresholds in the **Approximate Stable Roommates Problem**, posed by A. Fanelli and L. Moscardelli (*"Approximately Stable Matching"*, ECAI 2025, `doi:10.3233/FAIA251234`, Section 5, p. 3589) and formalized in Google DeepMind's [`formal-conjectures`](https://github.com/google-deepmind/formal-conjectures) (`FormalConjecturesForMathlib/Combinatorics/Roommates.lean`).
+This repository contains the complete, `sorry`-free **Lean 4 / Mathlib** formalization (~8,640 lines) and updated `v1.1` companion manuscript (`paper/main.pdf`, extending the initial `v1.0` $N \le 7$ Zenodo release [`10.5281/zenodo.24593322`](https://doi.org/10.5281/zenodo.24593322) through $N = 10$) resolving open problems on universal rank-improvement stability thresholds in the **Approximate Stable Roommates Problem**, posed by A. Fanelli and L. Moscardelli (*"Approximately Stable Matching"*, ECAI 2025, `doi:10.3233/FAIA251234`, Section 5, p. 3589) and formalized in Google DeepMind's [`formal-conjectures`](https://github.com/google-deepmind/formal-conjectures) (`FormalConjecturesForMathlib/Combinatorics/Roommates.lean`).
 
 ---
 
@@ -42,8 +42,8 @@ Let $K(N)$ (`Roommates.stabilityThreshold N`) denote the minimum positive intege
 
 | File | Lines | Contents |
 |---|---:|---|
-| `Challenge.lean` | 219 | Standalone Mathlib-only Palomar challenge surface (`RoommatesChallenge`) |
-| `Solution.lean` | 201 | Verified solution module discharging all 7 challenge theorems |
+| `Challenge.lean` | 216 | Standalone Mathlib-only Palomar challenge surface (`RoommatesChallenge`) |
+| `Solution.lean` | 209 | Verified solution module discharging all 7 challenge theorems |
 | `StableRoommatesThreshold/Basic.lean` | 304 | Core definitions verbatim-compatible with `formal-conjectures` |
 | `StableRoommatesThreshold/Monotonicity.lean` | 375 | Dummy-agent embedding, `stabilityThreshold_mono`, `exists_isKStable_of_self_rank_le`, $K(0..6)$ |
 | `StableRoommatesThreshold/CirculantLowerBound.lean` | 535 | `circulantTournamentProfile`, `not_isKStable_circulantTournamentProfile`, `stabilityThreshold_ge_of_seven_le` |
@@ -55,7 +55,7 @@ Let $K(N)$ (`Roommates.stabilityThreshold N`) denote the minimum positive intege
 | `StableRoommatesThreshold/DynamicsAndTopology.lean` | 337 | `Matching.blockingMove`, `exists_cyclic_kDynamics`, `oddCycle_universal_threshold_two` |
 | `StableRoommatesThreshold/MainTheorem.lean` | 157 | Master theorem interfaces (`stabilityThreshold_exact_le_ten`, `stabilityThreshold_sandwich_of_seven_le`, etc.) |
 | `StableRoommatesThreshold/AxiomAudit.lean` | 41 | `#print axioms` verification for all 20 flagship theorems |
-| `paper/main.tex`, `paper/main.pdf` | — | Self-contained manuscript (LaTeX source and compiled PDF) |
+| `paper/main.tex`, `paper/main.pdf` | — | Updated `v1.1` companion manuscript covering $N \le 10$ (LaTeX source and compiled PDF) |
 
 ---
 
