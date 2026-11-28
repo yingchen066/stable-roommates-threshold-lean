@@ -1,0 +1,37 @@
+{
+  "title": "Phase Transition and Tight Asymptotic Bounds for Approximate Stable Roommates",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "publication_date": "2026-11-27",
+  "version": "v1.0.0",
+  "license": "Apache-2.0",
+  "creators": [
+    {
+      "name": "Chen, Ying",
+      "affiliation": "Independent Researcher, Wuhan, China",
+      "orcid": "0009-0006-1483-7524"
+    }
+  ],
+  "description": "Complete, sorry-free Lean 4 / Mathlib formalization (~3,640 lines) and manuscript resolving the asymptotic stability-threshold problem and uncovering a phase transition at N = 7 for the Approximate Stable Roommates Problem (Fanelli & Moscardelli, ECAI 2025, doi:10.3233/FAIA251234). Proves universal monotonicity K(m) <= K(n), optimal unit-width sandwich floor((N-1)/2) <= K(N) <= floor((N+1)/2) for all N >= 7, K(7) = 3 < ceil(7/2) = 4, separation of static existence vs. dynamic convergence at (N, k) = (7, 3), and K(C_{2m+1}) = 2 on all odd cycles.",
+  "keywords": [
+    "stable roommates problem",
+    "approximate stability",
+    "matching theory",
+    "game theory",
+    "formal verification",
+    "Lean 4",
+    "Mathlib"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/yingchen066/stable-roommates-threshold-lean",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    },
+    {
+      "identifier": "10.3233/FAIA251234",
+      "relation": "references",
+      "scheme": "doi"
+    }
+  ]
+}
