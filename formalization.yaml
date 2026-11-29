@@ -2,25 +2,33 @@
 version: "v0.4"
 
 project:
-  name: "Phase Transition, Exact Thresholds Through N = 10, and Tight Asymptotic Bounds for Approximate Stable Roommates"
+  name: "Disproof of the Eventual Tightness Conjecture, Exact Odd-Market Thresholds, and Tight Asymptotic Bounds for Approximate Stable Roommates"
   description: >-
     Complete Lean 4 + Mathlib formalization resolving open problems of Fanelli
-    and Moscardelli (ECAI 2025, doi:10.3233/FAIA251234) on universal
-    rank-improvement stability thresholds K(N) = stabilityThreshold(N) in the
-    Approximate Stable Roommates Problem. Without native_decide or brute-force
-    enumeration, we prove: (1) universal monotonicity K(m) <= K(n) for all
-    m <= n; (2) a general acceptability-graph degree bound guaranteeing
-    k-stable matchings whenever rank_i(i) <= 2k; (3) exact thresholds
-    K(0..10) = 1, 1, 1, 2, 2, 3, 3, 3, 3, 4, 4, establishing both the four-market
-    plateau K(5) = K(6) = K(7) = K(8) = 3 (including the first post-N=7 even
-    threshold K(8) = 3 < 4) and the next plateau K(9) = K(10) = 4 < 5;
-    (4) refutation of universal K(N) = ceil(N/2) tightness for N >= 3;
-    (5) the optimal sandwich floor((N - 1)/2) <= K(N) <= floor((N + 1)/2) for
+    and Moscardelli (ECAI 2025, doi:10.3233/FAIA251234) and unconditionally
+    disproving the eventual tightness conjecture
+    FanelliMoscardelli.stability_threshold_tight in Google DeepMind's
+    formal-conjectures on universal rank-improvement stability thresholds
+    K(N) = stabilityThreshold(N) in the Approximate Stable Roommates Problem.
+    Without native_decide or brute-force enumeration, we prove:
+    (1) universal monotonicity K(m) <= K(n) for all m <= n;
+    (2) a general acceptability-graph degree bound guaranteeing k-stable
+    matchings whenever rank_i(i) <= 2k;
+    (3) exact odd-market thresholds K(2k + 1) = k for ALL k >= 3 via
+    clopen block decomposition into cliques and symmetric bicliques, global
+    deficit annihilation, 3-cycle collapse |U| = 3, protected-core block
+    coloring, and cyclic tournament tightness elimination;
+    (4) unconditional disproof of both universal tightness
+    (forall N >= 3, K(N) = ceil(N/2)) and eventual tightness
+    (exists N_0 >= 3, forall N >= N_0, K(N) = ceil(N/2));
+    (5) exact thresholds K(0..10) = 1, 1, 1, 2, 2, 3, 3, 3, 3, 4, 4,
+    including even markets K(8) = 3 and K(10) = 4;
+    (6) the optimal sandwich floor((N - 1)/2) <= K(N) <= floor((N + 1)/2) for
     all N >= 7 via explicit circulant-tournament-plus-three-cycle profiles on
-    2k + 3 agents; (6) strict separation at (N, k) = (7, 3) between universal
-    static 3-stable existence and periodic cycling of decentralized 3-blocking
-    dynamics; and (7) exact universal threshold K(C_{2m+1}) = 2 on all odd
-    cycles (m >= 1).
+    2k + 3 agents;
+    (7) strict separation at (N, k) = (7, 3) between universal static 3-stable
+    existence and periodic cycling of decentralized 3-blocking dynamics; and
+    (8) exact universal threshold K(C_{2m+1}) = 2 on all odd cycles (m >= 1).
   authors:
     - name: "Ying Chen"
       orcid: "0009-0006-1483-7524"
@@ -44,13 +52,13 @@ sources:
     location: "Zenodo preprint doi:10.5281/zenodo.24593322 (November 2026) and extended Lean 4 development"
     relationship: "other"
     note: >-
-      Presents our structural surgical proofs of exact even and odd thresholds
-      through N = 10 (establishing K(8) = 3 and K(9) = K(10) = 4 via universal
-      pariah-pinned g-path obstructions and P_3 degree bounds), universal
-      monotonicity K(m) <= K(n), general graph degree upper bounds, odd-cycle
-      universal threshold K(C_{2m+1}) = 2, and strict separation between static
-      existence and cyclic k-blocking dynamics at (N, k) = (7, 3), together with
-      independent proofs of K(7) = 3 and the unit-width sandwich for N >= 7.
+      Presents our structural surgical proofs of exact odd thresholds
+      K(2k + 1) = k for all k >= 3 (disproving eventual ceil(N/2) tightness
+      across all odd markets >= 7), exact even thresholds K(8) = 3 and
+      K(10) = 4, universal monotonicity K(m) <= K(n), general graph degree
+      upper bounds, odd-cycle universal threshold K(C_{2m+1}) = 2, and strict
+      separation between static existence and cyclic k-blocking dynamics at
+      (N, k) = (7, 3), together with the unit-width sandwich for N >= 7.
   - title: "Approximately Stable Matching"
     authors:
       - "Angelo Fanelli"
@@ -95,11 +103,15 @@ status:
     (2) general finite graph degree upper bound when rank_i(i) <= 2k;
     (3) exact thresholds K(0..10) = 1, 1, 1, 2, 2, 3, 3, 3, 3, 4, 4;
     (4) refutation of forall N >= 3, K(N) = ceil(N/2);
-    (5) asymptotic sandwich floor((N - 1)/2) <= K(N) <= floor((N + 1)/2) for all N >= 7;
-    (6) strict separation of static 3-stability and periodic 3-blocking cycles at N = 7;
-    (7) exact universal threshold 2 on all odd cycles C_{2m+1} (m >= 1).
-    Exact parity resolution of K(N) in {floor((N - 1)/2), floor((N + 1)/2)} for
-    general N >= 11 remains open and is outside the scope of this formalization.
+    (5) exact odd-market threshold K(2k + 1) = k for all k >= 3;
+    (6) complete disproof of FanelliMoscardelli.stability_threshold_tight
+    (not exists N_0 >= 3, forall N >= N_0, K(N) = ceil(N/2));
+    (7) asymptotic sandwich floor((N - 1)/2) <= K(N) <= floor((N + 1)/2) for all N >= 7;
+    (8) strict separation of static 3-stability and periodic 3-blocking cycles at N = 7;
+    (9) exact universal threshold 2 on all odd cycles C_{2m+1} (m >= 1).
+    Exact determination of even-market thresholds K(2k + 2) in {k, k + 1} for
+    general k >= 5 (N >= 12 even) remains open and is outside the scope of this
+    formalization.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -115,10 +127,10 @@ automation:
         direction, verified by Lean's kernel, Comparator, and NanoDa without
         external solver certificates or native_decide.
       cost:
-        wall_time: "multi-session formalization and extension to N <= 10"
+        wall_time: "multi-session formalization of all odd markets 2k+1 >= 7 and even markets <= 10"
         spend_usd: "subscription-based"
         hardware: "Apple Silicon macOS local workstation"
-      prompting_notes: "Symbolic-dimension context structures (SevenCounterexampleCtx and EvenCounterexampleCtx) with pariah-pinned g-path obstructions."
+      prompting_notes: "Symbolic-dimension context structures (OddCounterexampleCtx, SevenCounterexampleCtx, and EvenCounterexampleCtx) with clopen clique/biclique block decomposition and pariah-pinned g-path obstructions."
   spend_usd: "subscription-based"
   notes: >-
     All definitions, surgical lemma chains, and headline theorems were reviewed
@@ -161,6 +173,16 @@ alignment:
       module: "Challenge"
       status: "proved"
       note: "Refutes forall N >= 3, stabilityThreshold N = ceil(N/2)."
+    - source: "Exact universal stability threshold K(2k + 1) = k for all odd markets 2k + 1 >= 7"
+      lean: "RoommatesChallenge.stabilityThreshold_odd"
+      module: "Challenge"
+      status: "proved"
+      note: "Proves stabilityThreshold (2 * k + 1) = k for every k >= 3."
+    - source: "Complete disproof of FanelliMoscardelli.stability_threshold_tight (formal-conjectures)"
+      lean: "RoommatesChallenge.not_stability_threshold_tight"
+      module: "Challenge"
+      status: "proved"
+      note: "Unconditionally refutes exists N_0 >= 3, forall N >= N_0, stabilityThreshold N = (N + 1) / 2."
     - source: "ECAI 2025 Section 5 Open Problem 1 (closing the Omega(sqrt(N)) vs ceil(N/2) gap)"
       lean: "RoommatesChallenge.stabilityThreshold_sandwich_of_seven_le"
       module: "Challenge"

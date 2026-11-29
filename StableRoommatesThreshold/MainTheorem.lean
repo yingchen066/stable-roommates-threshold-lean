@@ -7,6 +7,7 @@ module
 
 public import StableRoommatesThreshold.UpperBoundSeven
 public import StableRoommatesThreshold.EvenSmallMarkets
+public import StableRoommatesThreshold.OddMarkets
 public import StableRoommatesThreshold.DynamicsAndTopology
 
 @[expose] public section
@@ -16,26 +17,31 @@ public import StableRoommatesThreshold.DynamicsAndTopology
 
 This module collects the main formally verified theorems of the library resolving the open
 questions posed by A. Fanelli and L. Moscardelli (*Approximately Stable Matching*, ECAI 2025,
-Section 5, `doi:10.3233/FAIA251234`):
+Section 5, `doi:10.3233/FAIA251234`) and disproving `FanelliMoscardelli.stability_threshold_tight`
+in `google-deepmind/formal-conjectures`:
 
 1. **Universal Monotonicity (`stabilityThreshold_mono`)**:
    $\forall m \le n,\; \mathrm{stabilityThreshold}(m) \le \mathrm{stabilityThreshold}(n)$.
-2. **Exact Thresholds up to $N = 10$ and Disproof of Universal $\lceil N/2 \rceil$ Tightness
+2. **Exact Odd-Market Threshold for All $k \ge 3$ and Complete Disproof of Eventual Tightness
+   (`exists_kStable_odd`, `stabilityThreshold_odd`, `not_stability_threshold_tight`)**:
+   For every $k \ge 3$, every complete profile on $2k + 1$ agents admits a $k$-stable matching, so
+   $\mathrm{stabilityThreshold}(2k + 1) = k < k + 1 = \lceil (2k + 1)/2 \rceil$, unconditionally
+   refuting $\exists N_0 \ge 3,\; \forall N \ge N_0,\; \mathrm{stabilityThreshold}(N) = \lceil N/2 \rceil$.
+3. **Exact Thresholds up to $N = 10$
    (`stabilityThreshold_exact_le_ten`, `not_forall_three_le_stabilityThreshold_eq_ceil_half`)**:
    $K(0..10) = 1, 1, 1, 2, 2, 3, 3, 3, 3, 4, 4$, establishing both the four-market plateau
-   $K(5) = K(6) = K(7) = K(8) = 3 < 4$ and $K(9) = K(10) = 4 < 5$, refuting universal
-   $K(N) = \lceil N/2 \rceil$ tightness for $N \ge 3$.
-3. **Optimal $\Theta(N)$ Asymptotic Sandwich Closing the $\Omega(\sqrt{N})$ Gap
+   $K(5) = K(6) = K(7) = K(8) = 3 < 4$ and $K(9) = K(10) = 4 < 5$.
+4. **Optimal $\Theta(N)$ Asymptotic Sandwich Closing the $\Omega(\sqrt{N})$ Gap
    (`stabilityThreshold_sandwich_of_seven_le`)**:
    For every $N \ge 7$,
    $$\lfloor (N - 1)/2 \rfloor \le \mathrm{stabilityThreshold}(N) \le \lfloor (N + 1)/2 \rfloor,$$
    improving Fanelli and Moscardelli's $2k^2 - k$ (odd) and $6k^2 - 4k$ (even) constructions to
    $2k + 3$ and $2k + 4$, and pinning $K(N)$ to at most two consecutive integers for all $N \ge 7$.
-4. **Strict Separation of Static Existence vs. Dynamic Convergence
+5. **Strict Separation of Static Existence vs. Dynamic Convergence
    (`separation_existence_vs_convergence_seven`)**:
    At $(N, k) = (7, 3)$, every complete preference profile admits a $3$-stable matching, whereas
    $3$-blocking dynamics admits a periodic $3$-cycle $m_0 \to m_1 \to m_2 \to m_0$.
-5. **Exact Universal Threshold on Odd Cycles (`oddCycle_universal_threshold_two`)**:
+6. **Exact Universal Threshold on Odd Cycles (`oddCycle_universal_threshold_two`)**:
    On every odd cycle acceptability graph $C_{2m+1}$ ($m \ge 1$), every neighbor ranking admits a
    $2$-stable matching while a cyclic orientation admits no $1$-stable matching.
 -/

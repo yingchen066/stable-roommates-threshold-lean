@@ -47,7 +47,7 @@
 \begin{abstract}
 In non-bipartite matching markets, exact stable matchings need not exist, motivating ordinal relaxations based on switching friction. Fanelli and Moscardelli (ECAI 2025) introduced $k$-stability: a matching is $k$-stable if no acceptable pair of agents can match with each other so that both improve their partner ranks by at least $k$ positions (ranking singlehood last, at $|N_G(i)|+1$). Letting $K(N)$ denote the minimum $k \ge 1$ such that every strict complete preference profile on $N$ agents admits a $k$-stable matching, they proved $K(N) \le \lceil N/2 \rceil$ and $K(N) = \Omega(\sqrt{N})$, verified $K(N) = \lceil N/2 \rceil$ for $1 \le N \le 6$, and asked whether the $\Omega(\sqrt{N})$ lower bound can be improved and whether $\lceil N/2 \rceil$ is the true threshold for larger markets.
 
-We resolve the asymptotic question completely and uncover a sharp small-market phase transition. First, we prove universal monotonicity $K(m) \le K(n)$ ($m \le n$) and construct an explicit circulant-tournament-plus-three-cycle profile on $N = 2k+3$ agents ($k \ge 2$) admitting no $k$-stable matching. This improves the previous $2k^2-k$ (odd $k$) and $6k^2-4k$ (even $k$) constructions to $2k+3$ and $2k+4$, pinning $K(N)$ to the unit-width interval $\lfloor (N-1)/2 \rfloor \le K(N) \le \lfloor (N+1)/2 \rfloor$ for all $N \ge 7$ and establishing $\lim_{N\to\infty} K(N)/N = 1/2$. Second, by computer-free surgical proofs, we show that every $7$-agent and $8$-agent profile admits a $3$-stable matching and every $9$-agent and $10$-agent profile admits a $4$-stable matching, establishing $K(7) = K(8) = 3 < 4$ and $K(9) = K(10) = 4 < 5$. This reveals the four-market plateau $K(5) = K(6) = K(7) = K(8) = 3$, disproves universal $\lceil N/2 \rceil$ tightness ($N \ge 3$), and yields unconditional separations between static existence and dynamic convergence across $7 \le N \le 10$. Finally, we prove $K(C_{2m+1}) = 2$ on every odd cycle and formally verify all main theorems through $N = 10$ in Lean~4/Mathlib (\texttt{v4.36.0}) without unproven axioms or \texttt{native\_decide}.
+We resolve both the asymptotic growth question and the eventual tightness conjecture completely, while uncovering a sharp phase transition at $N = 7$. First, we prove universal monotonicity $K(m) \le K(n)$ ($m \le n$) and construct an explicit circulant-tournament-plus-three-cycle profile on $N = 2k+3$ agents ($k \ge 2$) admitting no $k$-stable matching. This improves the previous $2k^2-k$ (odd $k$) and $6k^2-4k$ (even $k$) constructions to $2k+3$ and $2k+4$, pinning $K(N)$ to the unit-width interval $\lfloor (N-1)/2 \rfloor \le K(N) \le \lfloor (N+1)/2 \rfloor$ for all $N \ge 7$ and establishing $\lim_{N\to\infty} K(N)/N = 1/2$. Second, by computer-free structural and surgical proofs, we prove that \emph{every} odd market of size $N = 2k+1$ ($k \ge 3$) admits a $k$-stable matching---establishing the exact formula $K(2k+1) = k < k+1 = \lceil (2k+1)/2 \rceil$ for all $k \ge 3$---and further prove $K(8) = 3$ and $K(10) = 4$ on even markets. Because $K(N)$ falls strictly below $\lceil N/2 \rceil$ on all odd markets $N \ge 7$, this unconditionally disproves both universal tightness ($\forall N \ge 3$) and eventual tightness ($\exists N_0 \ge 3,\; \forall N \ge N_0,\; K(N) = \lceil N/2 \rceil$, \nolinkurl{FanelliMoscardelli.stability_threshold_tight}), and yields strict separations between static existence and dynamic convergence on every odd market $N \ge 7$ as well as $N \in \{8, 10\}$. Finally, we prove $K(C_{2m+1}) = 2$ on every odd cycle and formally verify all main theorems in Lean~4/Mathlib (\texttt{v4.36.0}) without unproven axioms or \texttt{native\_decide}.
 \end{abstract}
 
 \maketitle
@@ -94,15 +94,17 @@ This paper resolves the asymptotic growth and leading coefficient of $K(N)$ comp
     \lim_{N \to \infty} \frac{K(N)}{N} = \frac{1}{2}.
   \]
 
-  \item \textbf{Phase Transition at $N = 7$: Pure Structural Proof that $K(7) = 3$ (Section~\ref{sec:seven})}: Exhaustive search at $N = 7$ is out of reach, as $(6!)^7 \approx 1.007 \times 10^{20}$. By analyzing augmenting and surgical rematchings around a maximum-cardinality matching in the mutual top-$3$ subgraph $G_{\le 3}$, we give a computer-free five-move proof that \emph{every} $7$-agent complete profile admits a $3$-stable matching (Theorem~\ref{thm:seven-upper}). Together with $K(7) \ge 3$ from Theorem~\ref{thm:circ-lower} ($k = 2$), this proves
+  \item \textbf{Phase Transition at $N = 7$, Exact Odd Threshold $K(2k+1) = k$, and Complete Disproof of Eventual Tightness (Sections~\ref{sec:seven} and~\ref{sec:lean-open})}: Exhaustive search already fails at $N = 7$, where $(6!)^7 \approx 1.007 \times 10^{20}$. In Section~\ref{sec:seven}, we first give a transparent five-move surgical proof that every $7$-agent complete profile admits a $3$-stable matching (Theorem~\ref{thm:seven-upper}), establishing $K(7) = 3 < 4 = \lceil 7/2 \rceil$. In Section~\ref{sec:lean-open}, we generalize this theory to \emph{all} odd market sizes $N = 2k + 1$ ($k \ge 3$) via clopen block decomposition of $H_k$ into cliques and symmetric bicliques, global deficit annihilation, $|U| = 3$ collapse, protected-core block coloring, and cyclic tournament tightness elimination, proving unconditionally (Theorem~\ref{thm:odd-general} and Corollary~\ref{cor:disproof-eventual}):
   \[
-    K(7) = 3 < 4 = \lceil 7/2 \rceil.
+    \forall\, k \ge 3,\; K(2k + 1) = k < \left\lceil \frac{2k + 1}{2} \right\rceil,
+    \quad\text{refuting}\quad
+    \exists\, N_0 \ge 3,\; \forall\, N \ge N_0,\; K(N) = \left\lceil \frac{N}{2} \right\rceil.
   \]
-  Thus $K(N)$ departs from $\lceil N/2 \rceil$ at $N = 7$ (Figure~\ref{fig:threshold-plot}), disproving universal tightness $K(N) = \lceil N/2 \rceil$ ($N \ge 3$) at the first size beyond $N = 6$. Extending this surgical framework to even markets $N = 2m$ via pariah-pinned $g$-path splits and two-edge cross obstructions, we further prove in Lean~4 that $K(8) = 3$ and $K(9) = K(10) = 4$ (Theorem~\ref{thm:even-ten}), establishing the full four-market plateau $K(5) = K(6) = K(7) = K(8) = 3$ and the next plateau $K(9) = K(10) = 4$. We carefully delineate these exact results through $N = 10$ from the eventual $\exists N_0$ variant in~\cite{FormalConjectures2026}, which Theorem~\ref{thm:sandwich} narrows for every $N \ge 11$ to the two-point set $\{\lceil N/2 \rceil - 1, \lceil N/2 \rceil\}$.
+  Complementing all odd markets $2k + 1 \ge 7$, our pariah-pinned $g$-path surgical framework for even markets proves $K(8) = 3$ and $K(10) = 4$ (Theorem~\ref{thm:even-ten}), completing $K(5) = K(6) = K(7) = K(8) = 3$ and $K(9) = K(10) = 4$ (Figure~\ref{fig:threshold-plot}).
 
-  \item \textbf{Static Existence vs.\ Dynamic Convergence, and Odd Cycles (Section~\ref{sec:dynamics})}: We construct explicit $3$-periodic $\lfloor (N-1)/2 \rfloor$-blocking cycles for all $N \ge 5$ (Theorem~\ref{thm:cyclic-dyn}), yielding at $(N, k) = (7, 3)$ (and likewise across $7 \le N \le 10$) an unconditional strict separation between the universal existence threshold and the universal convergence threshold (Corollary~\ref{cor:sep-seven}), as well as reachable-equilibrium failure under fair dynamics when combined with~\cite[Theorem~2]{FanelliMoscardelli2025} (Remark~\ref{rem:fair-trap}). On non-complete graphs, we prove $K(C_{2m+1}) = 2$ for every odd cycle $C_{2m+1}$ ($m \ge 1$; Theorem~\ref{thm:odd-cycle}).
+  \item \textbf{Static Existence vs.\ Dynamic Convergence, and Odd Cycles (Section~\ref{sec:dynamics})}: We construct explicit $3$-periodic $\lfloor (N-1)/2 \rfloor$-blocking cycles for all $N \ge 5$ (Theorem~\ref{thm:cyclic-dyn}), yielding at every odd market $N = 2k + 1 \ge 7$ (as well as $N = 8, 10$) an unconditional strict separation between the universal existence threshold and the universal convergence threshold (Corollary~\ref{cor:sep-seven}), together with reachable-equilibrium failure under fair dynamics when combined with~\cite[Theorem~2]{FanelliMoscardelli2025} (Remark~\ref{rem:fair-trap}). On non-complete graphs, we prove $K(C_{2m+1}) = 2$ for every odd cycle $C_{2m+1}$ ($m \ge 1$; Theorem~\ref{thm:odd-cycle}).
 
-  \item \textbf{Extension Through $N = 10$, Formal Verification, and Residual Conjecture (Section~\ref{sec:lean-open})}: We summarize our ${\sim}8{,}640$-line Lean~4 (\texttt{v4.36.0}) formalization---including the even-market surgical proofs of $K(8) = 3$ and $K(9) = K(10) = 4$ and verbatim compatibility with \texttt{Roommates.lean} in~\cite{FormalConjectures2026}---and formulate the residual conjecture $K(N) = \lfloor (N-1)/2 \rfloor$ for all $N \ge 11$, supported by adversarial optimization experiments through $N = 15$.
+  \item \textbf{Formal Verification and Residual Even-Market Conjecture (Section~\ref{sec:lean-open})}: We detail our ${\sim}13{,}630$-line Lean~4 (\texttt{v4.36.0}) formalization---verbatim-compatible with \texttt{Roommates.lean} in~\cite{FormalConjectures2026}---and isolate the sole remaining question: whether even markets $N = 2k + 2 \ge 12$ satisfy $K(2k + 2) = k$ or $k + 1$ (Conjecture~\ref{conj:sharp}).
 \end{enumerate}
 
 \begin{figure}[t]
@@ -137,13 +139,13 @@ This paper resolves the asymptotic growth and leading coefficient of $K(N)$ comp
   \foreach \x/\y in {1/1, 2/1, 3/2, 4/2, 5/3, 6/3} {
     \fill[black] (\x,\y) circle (2.6pt);
   }
-  \foreach \x/\y in {7/3, 8/3, 9/4, 10/4} {
+  \foreach \x/\y in {7/3, 8/3, 9/4, 10/4, 11/5, 13/6, 15/7} {
     \fill[teal!75!black] (\x,\y) circle (3.4pt);
     \draw[teal!75!black,thick] (\x,\y) circle (5.2pt);
   }
-  \draw[<-,teal!75!black,thick] (8.22,2.78) -- (9.15,1.42)
+  \draw[<-,teal!75!black,thick] (8.22,2.78) -- (9.05,1.42)
     node[right,align=left,font=\footnotesize,text=teal!70!black]
-    {\textbf{Phase transition:} $K(7)=K(8)=3$, $K(9)=K(10)=4$\\[-1pt](Theorems~\ref{thm:seven-upper} \&~\ref{thm:even-ten}, strictly below $\lceil N/2\rceil$)};
+    {\textbf{Exact phase transition:} $K(2k{+}1)=k$ ($\forall k\ge 3$)\\[-1pt]and $K(8)=3,\; K(10)=4$ (strictly below $\lceil N/2\rceil$)};
 
   \begin{scope}[shift={(0.40,6.10)}]
     \fill[white,draw=gray!50,rounded corners=2pt] (0,0) rectangle (11.85,2.35);
@@ -153,11 +155,11 @@ This paper resolves the asymptotic growth and leading coefficient of $K(N)$ comp
     \node[right,font=\footnotesize] at (1.15,1.35) {New lower bound $\lfloor (N-1)/2 \rfloor$ ($N \ge 7$, Theorem~\ref{thm:sandwich})};
     \draw[gray!75!black,densely dotted,very thick] (0.25,0.78) -- (1.05,0.78);
     \node[right,font=\footnotesize] at (1.15,0.78) {Prior lower bound $\Omega(\sqrt{N})$ (\cite[Theorem~3]{FanelliMoscardelli2025})};
-    \fill[black] (0.65,0.26) circle (2.4pt);
-    \node[right,font=\footnotesize] at (1.15,0.26) {Exact values $K(1\text{--}10) = 1,1,2,2,3,3,3,3,4,4$};
+    \fill[teal!75!black] (0.65,0.26) circle (2.6pt);
+    \node[right,font=\footnotesize] at (1.15,0.26) {Exact post-transition values $K(2k{+}1)=k$ ($k\ge 3$) \& $K(8)=3, K(10)=4$};
   \end{scope}
 \end{tikzpicture}
-\caption{Universal stability threshold $K(N)$ on complete markets $K_N$. Theorem~\ref{thm:sandwich} confines $K(N)$ to the unit-width shaded band $[\lfloor(N-1)/2\rfloor, \lceil N/2\rceil]$ for all $N \ge 7$, while Theorems~\ref{thm:seven-upper} and~\ref{thm:even-ten} prove $K(7) = K(8) = 3 < 4$ and $K(9) = K(10) = 4 < 5$.}
+\caption{Universal stability threshold $K(N)$ on complete markets $K_N$. Theorem~\ref{thm:sandwich} confines $K(N)$ to the unit-width shaded band $[\lfloor(N-1)/2\rfloor, \lceil N/2\rceil]$ for all $N \ge 7$, while Theorem~\ref{thm:odd-general} proves $K(2k+1) = k < k+1 = \lceil(2k+1)/2\rceil$ for \emph{all} $k \ge 3$ (together with $K(8)=3, K(10)=4$ in Theorem~\ref{thm:even-ten}), unconditionally refuting eventual $\lceil N/2\rceil$ tightness.}
 \label{fig:threshold-plot}
 \end{figure}
 
@@ -684,11 +686,42 @@ Part~(a) follows immediately from Theorem~\ref{thm:deg-upper} with $k = 2$, sinc
 \end{proof}
 
 %======================================================================
-\section{Extension Through $N = 10$, Lean 4 Formalization, and Residual Open Problems}\label{sec:lean-open}
+\section{General Odd Markets ($K(2k+1)=k$), Disproof of Eventual Tightness, Even Extension Through $N = 10$, and Lean 4 Formalization}\label{sec:lean-open}
+
+\subsection{Exact Threshold $K(2k+1) = k$ for All Odd Markets $2k+1 \ge 7$}
+
+While Section~\ref{sec:seven} exploited $|R| = 4$ so that removing any two matched pairs exposed all of $R$, general odd markets $N = 2k + 1$ ($k \ge 3$) allow $|R|$ up to $2k - 2$ and arbitrarily many connected components in the mutual top-$k$ red subgraph $H_k$. Overcoming this obstacle, we prove in modules \texttt{OddBasic.lean}, \texttt{OddStructure.lean}, and \texttt{OddMarkets.lean} that $K(2k+1) = k$ holds unconditionally for \emph{every} $k \ge 3$:
+
+\begin{theorem}[Exact Stability Threshold on All Odd Markets]\label{thm:odd-general}
+For every integer $k \ge 3$, every complete strict preference profile on $N = 2k + 1$ agents admits a $k$-stable matching (\nolinkurl{exists_kStable_odd}). Combined with Theorem~\ref{thm:circ-lower},
+\[
+  \forall\, k \ge 3,\qquad
+  K(2k + 1) = k < k + 1 = \left\lceil \frac{2k + 1}{2} \right\rceil.
+\]
+\end{theorem}
+
+\begin{corollary}[Complete Disproof of Eventual Tightness]\label{cor:disproof-eventual}
+The eventual tightness conjecture \nolinkurl{FanelliMoscardelli.stability_threshold_tight} in~\cite{FormalConjectures2026} is false (\nolinkurl{not_stability_threshold_tight}):
+\[
+  \neg\,\Bigl(\exists\, N_0 \ge 3,\quad \forall\, N \ge N_0,\quad K(N) = \lfloor (N + 1)/2 \rfloor\Bigr).
+\]
+\end{corollary}
+
+\begin{proof}[Proof overview (machine-checked in \texttt{OddBasic.lean}--\texttt{OddMarkets.lean})]
+Given Corollary~\ref{cor:disproof-eventual}'s witness $k := \max\{3, N_0\}$, $2k + 1 \ge N_0$ satisfies $K(2k + 1) = k \ne k + 1 = \lfloor (2k + 2)/2 \rfloor$, refuting eventual tightness immediately from Theorem~\ref{thm:odd-general}.
+
+To prove Theorem~\ref{thm:odd-general}, suppose a profile $p$ on $n = 2k + 1$ agents ($k \ge 3$) admits no $k$-stable matching, and choose $\mu_1$ maximizing matched cardinality in $H_k$, partitioning $[2k + 1] = R \sqcup U$ with $|U| = 2r + 1 \ge 3$. Generalizing Lemma~\ref{lem:move1}--\ref{lem:move3} to arbitrary $k \ge 3$ (\texttt{OddBasic.lean}) shows that the rank-$(k+1)$ pivot $w(x) := (\rk_x)^{-1}(k + 1)$ restricts to a fixed-point-free, $2$-cycle-free permutation $w|_U : U \to U$ satisfying $\rk_u(\winv(u)) = 1$ and $|A(u)| = k - 1$ for every $u \in U$, where $A(u) := \{r \in R \mid \rk_u(r) \le k\}$ shares zero mutual $H_k$-edges with $U$. Moreover, defining $2$- and $4$-vertex \emph{exposability} in $(R, H_k)$ (\texttt{Exposable2}, \texttt{Exposable4})---existence of an $H_k$-matching on the complement of $2$ or $4$ red vertices---unlocks both Move~3 ($1$-swap-red-single) and Move~4 ($2$-swap surgeries) at arbitrary $|R|$:
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+  \item \emph{Isolation of $U$-preferring pairs and zero deficit sum (\texttt{OddStructure.lean})}: Any $x \in R$ ranking some $s \in U$ at $\le k$ (\texttt{hasU}) forces its mate $y = \mu_1(x)$ to have $\rk_y(s) = k + 1$, $y \in A(s)$, $\rk_y(x) = 1$, and isolated matched edge $\{x, y\}$ ($d_H(x) = d_H(y) = 1$, \texttt{isolated\_of\_hasU}). Partitioning $R = R_0 \sqcup R_1$ into vertices with no top-$k$ $U$-choice ($R_0$) and isolated $\hasU$-mates ($R_1$), double-counting asymmetric non-edges $(z, w)$ ($\rk_z(w) \le k < \rk_w(z)$) annihilates the global non-edge deficit $\sum_{z \in R} (k - d_H(z) - |\text{top-}k(z) \cap U| - d_{\mathrm{non}}(z)) = 0$, forcing every $z \in R_0$ to have $d_H(z) \ge 2$ ($d_H(z) + d_{\mathrm{non}}(z) = k$) and every $z \in R_1$ to have $|\text{top-}k(z) \cap U| = 1$ and $d_{\mathrm{non}}(z) = 0$.
+  \item \emph{Clopen clique/biclique block theorem (\texttt{clopen\_clique\_or\_biclique\_of\_R0})}: Using a $6$-vertex $3$-edge reconfiguration combinator (\texttt{exposable2\_of\_three\_mates\_reconfig}), every $a \in R_0$ generates a $\mu_1$-closed, $H_k$-clopen component $S(a) := N_H(a) \cup \mu_1(N_H(a)) \subseteq R_0$ that is either a complete graph $K_{d+1}$ ($d = d_H(a)$ odd, $|S(a)| = d + 1$) or a complete bipartite graph $K_{d,d}$ ($|S(a)| = 2d \ge 4$), on which every edge is $2$-exposable and every $4$-tuple in $K_{d+1}$ or balanced $4$-tuple in $K_{d,d}$ is $4$-exposable.
+  \item \emph{Collapse to $|U| = 3$ and protected-core block coloring (\texttt{OddMarkets.lean})}: Combining $|A(u)| = k - 1$ with Move~2 rank gaps forces $|U| = 3$ ($|R| = 2k - 2$, $U = \{\winv(u_0), u_0, w(u_0)\}$) unconditionally (\texttt{card\_U\_eq\_three}). On each clopen block $S(a) \subseteq R_0$, top-$(d_H - 1)$ rank propagation pins a uniform pivot color $u_*(z) = u_a \in U$ across $S(a)$, disjoint from $A(u_a)$, with at most one unprotected vertex in $K_{d+1}$ ($d \ge 3$) and zero in $K_{d,d}$ ($3\,|E_{\mathrm{bad}}(u)| \le |S_{\mathrm{col}}(u)|$).
+  \item \emph{Cyclic linear inequalities and tournament elimination (\texttt{contradiction})}: Partitioning $R_1 = Q_1(u_0) \sqcup Q_1(u_1) \sqcup Q_1(u_2)$ by mate preferences and $R_0 = S_{\mathrm{col}}(u_0) \sqcup S_{\mathrm{col}}(u_1) \sqcup S_{\mathrm{col}}(u_2)$ by block colors, disjoint clopen $4$-exposability confines $N_{\mathrm{out}}^*(x)$ ($x \in R_1$) away from protected blocks and mate classes. The resulting $(A_u)$, $(D_u)$, and cross-image inequalities eliminate $0$, $1$, or $2$ active double-hit sets $D_1(u_m) := Q_1(u_m) \cap A(u_{m+1})$, while when all three $D_1(u_m) \ne \emptyset$, exact linear tightness forces $D_1(u_m) = Q_1(u_m)$ and regular out-neighborhoods in $R_1$ that violate tournament completeness ($d_{\mathrm{non}} = 0$) on a triple $(x, y_0, z)$.
+\end{enumerate}
+\end{proof}
 
 \subsection{Even-Market Surgical Extension ($K(8) = 3$ and $K(9) = K(10) = 4$)}
 
-Beyond the $N = 7$ surgical proof of Section~\ref{sec:seven}, our extended Lean~4 development resolves the next three market sizes $N \in \{8, 9, 10\}$ without brute-force search or \texttt{native\_decide}:
+Complementing Theorem~\ref{thm:odd-general} on all odd markets, our Lean~4 development resolves the post-transition even markets $N \in \{8, 10\}$ without brute-force search or \texttt{native\_decide}:
 
 \begin{theorem}[Exact Thresholds Through $N = 10$]\label{thm:even-ten}
 Every complete strict preference profile on $8$ agents admits a $3$-stable matching, and every complete strict preference profile on $9$ or $10$ agents admits a $4$-stable matching. Combined with Theorem~\ref{thm:circ-lower} and Theorem~\ref{thm:mono},
@@ -705,7 +738,7 @@ Fix $n = 2m$ ($m \in \{4, 5\}$) and suppose a profile $p$ admits no $(m - 1)$-st
 
 \subsection{Architecture of the Lean 4 Formalization}
 
-To guarantee absolute mathematical certainty across all results, we formalized every definition, lemma, and main theorem in Lean~4 (\texttt{v4.36.0}) atop Mathlib~\cite{MouraUllrich2021,Mathlib2020}. Table~\ref{tab:lean-map} summarizes the correspondence between the theorems of this paper and the machine-checked declarations across our modules (${\sim}8{,}640$ lines total, accompanied by a standalone Mathlib-only verification interface in \nolinkurl{Challenge.lean} and \nolinkurl{Solution.lean}).
+To guarantee absolute mathematical certainty across all results, we formalized every definition, lemma, and main theorem in Lean~4 (\texttt{v4.36.0}) atop Mathlib~\cite{MouraUllrich2021,Mathlib2020}. Table~\ref{tab:lean-map} summarizes the correspondence between the theorems of this paper and the machine-checked declarations across our modules (${\sim}13{,}630$ lines total, accompanied by a standalone Mathlib-only verification interface in \nolinkurl{Challenge.lean} and \nolinkurl{Solution.lean}).
 
 \begin{table}[t]
 \centering
@@ -713,7 +746,7 @@ To guarantee absolute mathematical certainty across all results, we formalized e
 \label{tab:lean-map}
 \scriptsize
 \renewcommand{\arraystretch}{1.18}
-\begin{tabular}{@{}lll@{}}
+\begin{tabular}{@{}p{0.25\textwidth}p{0.47\textwidth}l@{}}
 \toprule
 \textbf{Result} & \textbf{Lean~4 Declaration (\texttt{namespace Roommates})} & \textbf{Module} \\
 \midrule
@@ -725,6 +758,8 @@ Proposition~\ref{prop:small-markets} & \nolinkurl{stabilityThreshold_exact_le_te
 Theorem~\ref{thm:circ-lower} & \nolinkurl{not_isKStable_circulantTournamentProfile} & \nolinkurl{CirculantLowerBound.lean} \\
 Theorem~\ref{thm:sandwich} & \nolinkurl{stabilityThreshold_sandwich_of_seven_le} & \nolinkurl{MainTheorem.lean} \\
 Theorem~\ref{thm:seven-upper} & \nolinkurl{exists_threeStable_seven}, \nolinkurl{stabilityThreshold_seven} & \nolinkurl{UpperBoundSeven.lean} \\
+Theorem~\ref{thm:odd-general} & \nolinkurl{exists_kStable_odd}, \nolinkurl{stabilityThreshold_odd} & \nolinkurl{OddMarkets.lean} \\
+Corollary~\ref{cor:disproof-eventual} & \nolinkurl{not_stability_threshold_tight} & \nolinkurl{OddMarkets.lean} \\
 Theorem~\ref{thm:even-ten} & \nolinkurl{stabilityThreshold_eight}, \nolinkurl{stabilityThreshold_nine}, \nolinkurl{stabilityThreshold_ten} & \nolinkurl{EvenSmallMarkets.lean} \\
 Theorems~\ref{thm:seven-upper} \&~\ref{thm:even-ten} & \nolinkurl{stabilityThreshold_exact_le_ten}, \nolinkurl{not_forall_three_le_stabilityThreshold_eq_ceil_half} & \nolinkurl{MainTheorem.lean} \\
 Theorem~\ref{thm:cyclic-dyn} & \nolinkurl{exists_cyclic_kDynamics} & \nolinkurl{DynamicsAndTopology.lean} \\
@@ -737,21 +772,19 @@ Theorem~\ref{thm:odd-cycle} & \nolinkurl{oddCycle_not_oneStable}, \nolinkurl{odd
 Two formalization design choices merit brief mention:
 \begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
   \item \emph{Verbatim compatibility with \texttt{formal-conjectures}}: Every foundational definition in module \texttt{Basic.lean} (\texttt{Matching}, \texttt{emptyMatching}, \texttt{IsAcceptable}, \texttt{IsBlockingPair}, \texttt{IsStable}, \texttt{IsKBlockingPair}, \texttt{IsKStable}, \texttt{CompleteProfile}, \texttt{CompleteProfile.}\allowbreak\texttt{partnerRank}, and \texttt{stabilityThreshold}) matches the upstream module \texttt{Roommates.lean} in~\cite{FormalConjectures2026} character-for-character, ensuring zero semantic translation gap.
-  \item \emph{Symbolic-dimension encapsulation}: Reasoning directly over concrete \texttt{Finset (Fin N)} expressions causes Lean's weak-head normal form (\texttt{whnf}) reducer to unfold universal filters into $2^N$-branch decision trees. Encapsulating counterexamples inside parametric structures \texttt{SevenCounterexampleCtx (n : Nat)} (\texttt{hn : n = 7}) and \texttt{EvenCounterexampleCtx (n m : Nat)} (\texttt{hn : n = 2 * m}, \texttt{hm : 4 <= m}) completely suppresses \texttt{Fin N} enumeration across all surgical modules.
+  \item \emph{Symbolic-dimension encapsulation}: Reasoning directly over concrete \texttt{Finset (Fin N)} expressions causes Lean's weak-head normal form (\texttt{whnf}) reducer to unfold universal filters into $2^N$-branch decision trees. Encapsulating counterexamples inside parametric structures \texttt{OddCounterexampleCtx (n k : Nat)} (\texttt{hn : n = 2 * k + 1}, \texttt{hk : 3 <= k}), \texttt{SevenCounterexampleCtx (n : Nat)}, and \texttt{EvenCounterexampleCtx (n m : Nat)} (\texttt{hn : n = 2 * m}, \texttt{hm : 4 <= m}) completely suppresses \texttt{Fin N} enumeration across all surgical modules.
 \end{enumerate}
 
-Running \texttt{lake env lean StableRoommatesThreshold/AxiomAudit.lean} verifies via \texttt{\#print axioms} that all twenty exported theorems in \nolinkurl{AxiomAudit.lean} (as well as all seven theorems verified by \texttt{lake comparator} in \nolinkurl{Challenge.lean}/\nolinkurl{Solution.lean}) depend exclusively on Lean's three standard foundational axioms \texttt{[propext, Classical.choice, Quot.sound]}, with zero \nolinkurl{sorryAx}, zero custom axioms, and zero \nolinkurl{Lean.ofReduceBool} (\nolinkurl{native_decide}).
+Running \texttt{lake env lean StableRoommatesThreshold/AxiomAudit.lean} verifies via \texttt{\#print axioms} that all twenty-three exported theorems in \nolinkurl{AxiomAudit.lean} (as well as all nine theorems verified by \texttt{lake comparator} in \nolinkurl{Challenge.lean}/\nolinkurl{Solution.lean}) depend exclusively on Lean's three standard foundational axioms \texttt{[propext, Classical.choice, Quot.sound]}, with zero \nolinkurl{sorryAx}, zero custom axioms, and zero \nolinkurl{Lean.ofReduceBool} (\nolinkurl{native_decide}).
 
-\subsection{The Residual Binary Gap for $N \ge 11$}
+\subsection{The Residual Even-Market Question for $N = 2k + 2 \ge 12$}
 
-We conclude by clarifying the exact status of $K(N)$ for $N \ge 11$ and its relationship to the eventual conjecture \nolinkurl{FanelliMoscardelli.stability_threshold_tight} in~\cite{FormalConjectures2026}, namely whether $\exists N_0 \ge 3$ such that $\forall N \ge N_0$, $K(N) = \lfloor (N+1)/2 \rfloor$.
+With Theorem~\ref{thm:odd-general} determining $K(2k + 1) = k$ for every odd market $2k + 1 \ge 7$ (and Corollary~\ref{cor:disproof-eventual} refuting eventual $\lceil N/2 \rceil$ tightness unconditionally) and Theorem~\ref{thm:even-ten} establishing $K(8) = 3$ and $K(10) = 4$, the \emph{only} market sizes whose exact threshold remains open are even markets $N = 2k + 2 \ge 12$ ($k \ge 5$). For each $k \ge 5$, Theorem~\ref{thm:sandwich} and Theorem~\ref{thm:odd-general} restrict $K(2k + 2)$ to the two-element set $\{k, k + 1\}$.
 
-Theorems~\ref{thm:seven-upper} and~\ref{thm:even-ten} disprove $\lceil N/2 \rceil$ tightness across $7 \le N \le 10$ ($K(7) = K(8) = 3 < 4$ and $K(9) = K(10) = 4 < 5$), showing that any putative $N_0$ in the eventual formulation must satisfy $N_0 \ge 11$. By themselves, finite values up to $N = 10$ do not logically refute the eventual $\exists N_0$ quantifier; rather, Theorem~\ref{thm:sandwich} pins $K(N)$ for every $N \ge 11$ to the two-element set $\{\lfloor (N-1)/2 \rfloor, \lfloor (N+1)/2 \rfloor\} = \{\lceil N/2 \rceil - 1, \lceil N/2 \rceil\}$ (and note that by Theorem~\ref{thm:mono}, for each $k \ge 5$, $K(2k+1) \le K(2k+2)$ within $\{k, k+1\}$).
+Across millions of simulated-annealing and exact MILP stability trials on structured tournament-and-party ans\"atze for $N \in \{12, 14\}$, we found zero even-market profiles on $2k + 2$ agents lacking a $k$-stable matching. Based on Theorem~\ref{thm:odd-general}, Theorem~\ref{thm:even-ten}, and these computational searches, we conjecture that $K(2k + 2) = k$ persists for all $k \ge 5$ as well:
 
-To probe which of the two values holds for $N \ge 11$ (\emph{not} formalized in Lean), we conducted extensive heuristic searches using simulated annealing and exact mixed-integer linear programming (MILP) stability checks on structured tournament-and-party ans\"atze across $11 \le N \le 15$. Across millions of adversarial trials, we found \emph{zero} profiles on $N = 2k + 2$ ($12 \le N \le 14$) or $N = 2k + 1$ ($11 \le N \le 15$) lacking a $k$-stable matching. At the same time, for larger $k$, degree-pigeonhole bounds inside $R$ allow up to $\Theta(k^2)$ missing cross-edges, requiring higher-arity augmenting structures. Based on Theorems~\ref{thm:seven-upper} and~\ref{thm:even-ten} together with computational evidence through $N = 15$, we posit that the phase transition persists for all $N \ge 11$ as well:
-
-\begin{conjecture}[Sharp Threshold for All $N \ge 11$]\label{conj:sharp}
-For every integer $N \ge 11$ (and hence, combined with Theorems~\ref{thm:seven-upper} and~\ref{thm:even-ten}, for all $N \ge 7$), $K(N) = \lfloor (N - 1)/2 \rfloor = \lceil N/2 \rceil - 1$. Equivalently, the eventual tightness statement $\exists N_0 \ge 3,\; \forall N \ge N_0,\; K(N) = \lceil N/2 \rceil$ is false.
+\begin{conjecture}[Sharp Threshold for Even Markets $N = 2k + 2 \ge 12$]\label{conj:sharp}
+For every integer $k \ge 5$, $K(2k + 2) = k$ (so that $K(N) = \lfloor (N - 1)/2 \rfloor$ holds for every $N \ge 7$, both odd and even).
 \end{conjecture}
 
 \ifdefined\ANONYMOUS
@@ -762,7 +795,7 @@ For every integer $N \ge 11$ (and hence, combined with Theorems~\ref{thm:seven-u
 The author used \texttt{Antigravity v2.35.2} powered by \texttt{Gemini 4 Carbon (High)} (Google DeepMind) to assist with mathematical exploration, proof structuring, Lean~4 formalization, and manuscript drafting. All mathematical arguments, formal Lean~4 proofs, computational experiments, and bibliographic citations were independently verified by the author, who takes full responsibility for the accuracy and integrity of the work.
 
 \subsection*{Data and Code Availability}
-The complete Lean~4 source code, build configuration, and axiom audit log are openly available at \url{https://github.com/yingchen066/stable-roommates-threshold-lean}. Version~\texttt{v1.0} (covering exact thresholds through $N = 7$ and the asymptotic sandwich for all $N \ge 7$) is archived on Zenodo at \url{https://doi.org/10.5281/zenodo.24593322}; the present extended \texttt{v1.1} manuscript and repository additionally include the machine-checked proofs of $K(8) = 3$ and $K(9) = K(10) = 4$.
+The complete Lean~4 source code, build configuration, and axiom audit log are openly available at \url{https://github.com/yingchen066/stable-roommates-threshold-lean}. Version~\texttt{v1.0} (covering exact thresholds through $N = 7$ and the asymptotic sandwich for all $N \ge 7$) is archived on Zenodo at \url{https://doi.org/10.5281/zenodo.24593322}; the present extended \texttt{v1.2} manuscript and repository additionally include the machine-checked proofs of $K(2k + 1) = k$ for all $k \ge 3$ (disproving \nolinkurl{FanelliMoscardelli.stability_threshold_tight}) as well as $K(8) = 3$ and $K(9) = K(10) = 4$.
 
 \subsection*{Competing Interests}
 The author declares no competing financial or non-financial interests, and received no external funding for this research.

@@ -30,6 +30,9 @@ Verify that every main theorem depends exclusively on the standard foundations
 #print axioms Roommates.stabilityThreshold_nine
 #print axioms Roommates.exists_fourStable_ten
 #print axioms Roommates.stabilityThreshold_ten
+#print axioms Roommates.exists_kStable_odd
+#print axioms Roommates.stabilityThreshold_odd
+#print axioms Roommates.not_stability_threshold_tight
 #print axioms Roommates.stabilityThreshold_exact_le_seven
 #print axioms Roommates.stabilityThreshold_exact_le_ten
 #print axioms Roommates.not_forall_three_le_stabilityThreshold_eq_ceil_half

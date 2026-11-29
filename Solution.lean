@@ -13,7 +13,7 @@ public import StableRoommatesThreshold
 /-!
 # Verified Solution for `Challenge.lean`
 
-Discharges all seven headline theorems in `Challenge.lean` from `StableRoommatesThreshold` using
+Discharges all nine headline theorems in `Challenge.lean` from `StableRoommatesThreshold` using
 exclusively Lean's three foundational axioms `[propext, Quot.sound, Classical.choice]`.
 -/
 
@@ -115,7 +115,7 @@ private lemma stabilityThreshold_eq (n : ℕ) :
   have hex := exists_challenge_threshold n
   have hdef : stabilityThreshold n = @Nat.find _ (Classical.decPred _) hex := by
     unfold stabilityThreshold
-    exact dif_pos hex
+    simp only [hex, ↓reduceDIte]
   rw [hdef]
   apply Nat.le_antisymm
   · obtain ⟨hk, hspec⟩ := Roommates.stabilityThreshold_spec n
@@ -168,6 +168,16 @@ theorem not_forall_three_le_stabilityThreshold_eq_ceil_half :
     ¬ (∀ N ≥ 3, stabilityThreshold N = (N + 1) / 2) := by
   simp_rw [stabilityThreshold_eq]
   exact Roommates.not_forall_three_le_stabilityThreshold_eq_ceil_half
+
+theorem stabilityThreshold_odd {k : ℕ} (hk : 3 ≤ k) :
+    stabilityThreshold (2 * k + 1) = k := by
+  rw [stabilityThreshold_eq]
+  exact Roommates.stabilityThreshold_odd hk
+
+theorem not_stability_threshold_tight :
+    ¬ (∃ N₀ : ℕ, 3 ≤ N₀ ∧ ∀ N ≥ N₀, stabilityThreshold N = (N + 1) / 2) := by
+  simp_rw [stabilityThreshold_eq]
+  exact Roommates.not_stability_threshold_tight
 
 theorem stabilityThreshold_sandwich_of_seven_le {N : ℕ} (hN : 7 ≤ N) :
     (N - 1) / 2 ≤ stabilityThreshold N ∧ stabilityThreshold N ≤ (N + 1) / 2 := by

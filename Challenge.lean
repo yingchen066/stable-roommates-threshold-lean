@@ -32,7 +32,7 @@ $\Omega(\sqrt{N})$ and $\lceil N/2 \rceil$ and testing whether $K(N) = \lceil N/
 all $N \ge 3$, (ii) characterizing non-complete acceptability topologies, and (iii) comparing static
 existence with decentralized $k$-blocking dynamics.
 
-This `Challenge` module states the seven headline theorems proved unconditionally in `Solution.lean`:
+This `Challenge` module states the nine headline theorems proved unconditionally in `Solution.lean`:
 1. `stabilityThreshold_mono`: universal monotonicity $K(m) \le K(n)$ for all $m \le n$.
 2. `exists_isKStable_of_self_rank_le`: general graph degree upper bound on arbitrary finite
    acceptability graphs $G$ whenever $\operatorname{rank}_i(i) \le 2k$.
@@ -42,12 +42,17 @@ This `Challenge` module states the seven headline theorems proved unconditionall
    the next plateau $K(9) = K(10) = 4 < 5$.
 4. `not_forall_three_le_stabilityThreshold_eq_ceil_half`: refutation of universal
    $K(N) = \lceil N/2 \rceil$ tightness for $N \ge 3$.
-5. `stabilityThreshold_sandwich_of_seven_le`: optimal $\Theta(N)$ sandwich
+5. `stabilityThreshold_odd`: exact threshold $K(2k + 1) = k$ for every odd market $2k + 1 \ge 7$
+   ($k \ge 3$).
+6. `not_stability_threshold_tight`: unconditional disproof of the eventual tightness conjecture
+   $\exists N_0 \ge 3,\; \forall N \ge N_0,\; K(N) = \lceil N/2 \rceil$
+   (`FanelliMoscardelli.stability_threshold_tight` in `google-deepmind/formal-conjectures`).
+7. `stabilityThreshold_sandwich_of_seven_le`: optimal $\Theta(N)$ sandwich
    $\lfloor (N - 1)/2 \rfloor \le K(N) \le \lfloor (N + 1)/2 \rfloor$ for all $N \ge 7$, closing the
    $\Omega(\sqrt{N})$ vs. $O(N)$ gap to at most two consecutive integers.
-6. `separation_existence_vs_convergence_seven`: strict separation at $(N, k) = (7, 3)$ between
+8. `separation_existence_vs_convergence_seven`: strict separation at $(N, k) = (7, 3)$ between
    universal static $3$-stable existence and periodic cycling of $3$-blocking dynamics.
-7. `oddCycle_universal_threshold_two`: exact universal threshold $2$ on every odd cycle $C_{2m+1}$
+9. `oddCycle_universal_threshold_two`: exact universal threshold $2$ on every odd cycle $C_{2m+1}$
    ($m \ge 1$).
 -/
 
@@ -172,14 +177,27 @@ theorem not_forall_three_le_stabilityThreshold_eq_ceil_half :
     ¬ (∀ N ≥ 3, stabilityThreshold N = (N + 1) / 2) := by
   sorry
 
-/-- **Main Theorem 5 (Optimal $\Theta(N)$ Asymptotic Sandwich Closing the $\Omega(\sqrt{N})$ Gap)**:
+/-- **Main Theorem 5 (Exact Threshold $K(2k + 1) = k$ for All Odd Markets $2k + 1 \ge 7$)**:
+For every integer $k \ge 3$, $\operatorname{stabilityThreshold}(2k + 1) = k$. -/
+theorem stabilityThreshold_odd {k : ℕ} (hk : 3 ≤ k) :
+    stabilityThreshold (2 * k + 1) = k := by
+  sorry
+
+/-- **Main Theorem 6 (Complete Disproof of Eventual $\lceil N/2 \rceil$ Tightness)**:
+Refutes `FanelliMoscardelli.stability_threshold_tight`: there is no $N_0 \ge 3$ such that
+$\operatorname{stabilityThreshold}(N) = \lfloor (N + 1)/2 \rfloor$ holds for all $N \ge N_0$. -/
+theorem not_stability_threshold_tight :
+    ¬ (∃ N₀ : ℕ, 3 ≤ N₀ ∧ ∀ N ≥ N₀, stabilityThreshold N = (N + 1) / 2) := by
+  sorry
+
+/-- **Main Theorem 7 (Optimal $\Theta(N)$ Asymptotic Sandwich Closing the $\Omega(\sqrt{N})$ Gap)**:
 For every market size $N \ge 7$,
 $\lfloor (N - 1)/2 \rfloor \le \operatorname{stabilityThreshold}(N) \le \lfloor (N + 1)/2 \rfloor$. -/
 theorem stabilityThreshold_sandwich_of_seven_le {N : ℕ} (hN : 7 ≤ N) :
     (N - 1) / 2 ≤ stabilityThreshold N ∧ stabilityThreshold N ≤ (N + 1) / 2 := by
   sorry
 
-/-- **Main Theorem 6 (Strict Separation of Static Existence and Dynamic Convergence at $(7, 3)$)**:
+/-- **Main Theorem 8 (Strict Separation of Static Existence and Dynamic Convergence at $(7, 3)$)**:
 Every $7$-agent complete preference profile admits a static $3$-stable matching, yet there exist a
 $7$-agent complete preference profile and three pairwise distinct matchings forming a periodic
 $3$-blocking cycle $m_0 \to m_1 \to m_2 \to m_0$. -/
@@ -192,7 +210,7 @@ theorem separation_existence_vs_convergence_seven :
       IsKBlockingStep ⊤ p.partnerRank 3 m₂ m₀) := by
   sorry
 
-/-- **Main Theorem 7 (Exact Universal Threshold $2$ on Odd Cycles $C_{2m+1}$)**:
+/-- **Main Theorem 9 (Exact Universal Threshold $2$ on Odd Cycles $C_{2m+1}$)**:
 For every $m \ge 1$, every neighbor ranking on $C_{2m+1}$ (`1 ≤ rank i j` on edges, `rank i i ≤ 3`)
 admits a $2$-stable matching, whereas there exists a strict neighbor-preference bijection into
 `{1, 2}` with `rank i i = 3` admitting no $1$-stable matching. -/

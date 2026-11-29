@@ -13,6 +13,9 @@ public import StableRoommatesThreshold.EvenBasic
 public import StableRoommatesThreshold.EvenStructure
 public import StableRoommatesThreshold.EvenMid
 public import StableRoommatesThreshold.EvenSmallMarkets
+public import StableRoommatesThreshold.OddBasic
+public import StableRoommatesThreshold.OddStructure
+public import StableRoommatesThreshold.OddMarkets
 public import StableRoommatesThreshold.DynamicsAndTopology
 public import StableRoommatesThreshold.MainTheorem
 
