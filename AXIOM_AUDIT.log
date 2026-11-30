@@ -5,7 +5,17 @@
 'Roommates.stabilityThreshold_ge_of_seven_le' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Roommates.exists_threeStable_seven' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Roommates.stabilityThreshold_seven' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roommates.exists_threeStable_eight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roommates.stabilityThreshold_eight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roommates.exists_fourStable_nine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roommates.stabilityThreshold_nine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roommates.exists_fourStable_ten' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roommates.stabilityThreshold_ten' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roommates.exists_kStable_odd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roommates.stabilityThreshold_odd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roommates.not_stability_threshold_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Roommates.stabilityThreshold_exact_le_seven' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roommates.stabilityThreshold_exact_le_ten' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Roommates.not_forall_three_le_stabilityThreshold_eq_ceil_half' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]

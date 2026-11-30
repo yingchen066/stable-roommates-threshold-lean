@@ -3,7 +3,11 @@ Copyright (c) 2026 Ying Chen. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Ying Chen
 -/
-import StableRoommatesThreshold.Monotonicity
+module
+
+public import StableRoommatesThreshold.Monotonicity
+
+@[expose] public section
 
 /-!
 # Separation of Existence and Convergence, and Odd-Cycle Topology Thresholds
@@ -329,3 +333,5 @@ theorem oddCycle_not_oneStable {m : ℕ} (hm : 1 ≤ m) :
     omega
 
 end Roommates
+
+end

@@ -3,7 +3,11 @@ Copyright (c) 2026 Ying Chen. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Ying Chen
 -/
-import StableRoommatesThreshold.CirculantLowerBound
+module
+
+public import StableRoommatesThreshold.CirculantLowerBound
+
+@[expose] public section
 
 /-!
 # Phase Transition at $N = 7$: Pure Structural Proof that $K(7) = 3 < \lceil 7/2 \rceil$
@@ -1943,3 +1947,5 @@ theorem stabilityThreshold_seven : stabilityThreshold 7 = 3 := by
   · exact stabilityThreshold_ge_odd_of_two_le (k := 2) (by decide)
 
 end Roommates
+
+end

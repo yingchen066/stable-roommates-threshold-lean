@@ -3,7 +3,11 @@ Copyright (c) 2026 Ying Chen. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Ying Chen
 -/
-import StableRoommatesThreshold.Monotonicity
+module
+
+public import StableRoommatesThreshold.Monotonicity
+
+@[expose] public section
 
 /-!
 # Circulant-Tournament Lower Bound: $K(N) \ge \lfloor (N - 1)/2 \rfloor$ for All $N \ge 7$
@@ -527,3 +531,5 @@ theorem stabilityThreshold_ge_of_seven_le {N : ℕ} (hN : 7 ≤ N) :
     rwa [heq1, heq2] at h1
 
 end Roommates
+
+end
