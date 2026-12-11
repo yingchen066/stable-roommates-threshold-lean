@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Foundational Lean lemmas for approximate stable roommates"
+  description: >-
+    Source-based formalization of selected foundational results accompanying
+    Formal Conjectures PR #8616. The comparator checks ten exact theorem
+    signatures from the pinned PR commit, including the finite-graph existence
+    theorem with [Finite α], complete-market ceil-half bound, monotonicity,
+    exact thresholds at 0 and 3 through 6, and the five-agent witness and
+    general witness lower bound.
+  authors:
+    - "Ying Chen"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Ying Chen"
+
+classification:
+  arxiv: ["math.CO", "cs.GT"]
+  msc2020: ["05C70", "91A12"]
+
+sources:
+  - title: "Approximately Stable Matching"
+    authors: ["Angelo Fanelli", "Luca Moscardelli"]
+    id: "https://doi.org/10.3233/FAIA251234"
+    type: "paper"
+    location: "ECAI 2025, pp. 3582–3589, Sections 2–3 and 5"
+    relationship: "adapts"
+    note: "Source of the matching model, ceil-half upper bound, and small-market threshold results. The comparator states the Lean results directly; it does not claim to formalize the full paper."
+
+related_formalizations:
+  - id: "https://github.com/yingchen066/formal-conjectures/blob/60653d1dc7a8f352ec716cf631b7035a105cd41d/FormalConjecturesForMathlib/Combinatorics/Roommates.lean"
+    relationship: "adapts"
+    note: "Solution.lean preserves the pinned source proof file and its Apache-2.0 notice. The independent Challenge contains exact selected theorem signatures."
+  - id: "PALOMAR-2026-11-29-000018"
+    relationship: "other"
+    note: "Related research package; this submission targets the foundational PR's separately named declarations rather than the research variants."
+
+status:
+  scope: >-
+    The ten selected named results only. Auxiliary lemmas in Solution are not
+    separately certified. Challenge holes mark the targets; Solution has no
+    holes. No claim about a general exact even-market formula.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "Antigravity / Gemini (original PR); OpenAI assistant (packaging)"
+  notes: "Original PR discloses AI assistance and manual review. This package extracts the selected signatures and updates one deprecated tactic rewrite from dif_neg to dite_eq_right for Lean v4.36.0. Both modules use a conditional Nat.find to decouple comparison from a proof body; Solution proves equality with the source threshold for every n. No mathematical hypotheses or conclusions are changed."
+
+fidelity:
+  divergences: "Uses a provably equivalent threshold definition to compare the same mathematical statements as PR #8616. The statement files cover only the named targets."
+
+review:
+  status: "author-verified"
+  reviewers: ["Ying Chen"]
+  notes: "Author review was reported for the original PR. This does not assert Palomar review of this package."

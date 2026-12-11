@@ -1,0 +1,22 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Roommates.stabilityThreshold_mono",
+    "Roommates.exists_isKStable_of_self_rank_le",
+    "Roommates.stabilityThreshold_le_ceil_half",
+    "Roommates.stabilityThreshold_zero",
+    "Roommates.stabilityThreshold_three",
+    "Roommates.stabilityThreshold_four",
+    "Roommates.stabilityThreshold_five",
+    "Roommates.stabilityThreshold_six",
+    "Roommates.CompleteProfile.not_isTwoStable_fiveWitness",
+    "Roommates.le_stabilityThreshold_of_witness"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
